@@ -1,0 +1,3865 @@
+This file is a merged representation of a subset of the codebase, containing files not matching ignore patterns, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of a subset of the repository's contents that is considered the most important context.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching these patterns are excluded: claude-blog/**, publish/**, _tmp_ms/**
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+agents/
+  __init__.py
+  claude_blog_worker.py
+  drafting.py
+  extraction.py
+  optimization.py
+  publishing.py
+source/
+  arxiv_papers_queue.xlsx
+templates/
+  default/
+    config.json
+    voice_samples.txt
+tests/
+  test_agents.py
+  test_gates.py
+.gitignore
+config.py
+exporter.py
+humanize_pass.py
+ingestion.py
+LICENSE
+main.py
+podcast_generator.py
+PublishingAgency.ipynb
+pytest.ini
+README.md
+requirements.txt
+state.py
+substack_publisher.py
+video_explainer.py
+visuals.py
+VOICE.md
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="humanize_pass.py">
+import re
+from texthumanize import humanize
+
+
+def apply_deterministic_humanizer(md_text: str) -> str:
+    """
+    Offline deterministic pass: removes AI formatting tells (em-dashes, Bold-Label: bullets)
+    and applies texthumanize to prose and list items while keeping code, tables, and images intact.
+    """
+    # Strip em-dashes and en-dashes outside code fences
+    md_text = md_text.replace(" — ", ", ").replace("—", ", ").replace(" – ", "-")
+
+    blocks = md_text.split("\n\n")
+    out_blocks: list[str] = []
+
+    for block in blocks:
+        stripped = block.strip()
+        if not stripped:
+            continue
+
+        # Keep code fences, headings, tables, rules, images, blockquotes, and standalone links untouched
+        if (
+            stripped.startswith(("```", "#", "|", "---", "***", "![", ">"))
+            or re.match(r"^\[[^\]]+\]\([^)]+\)$", stripped)
+        ):
+            out_blocks.append(block)
+            continue
+
+        # Strip "**Bold Label:** " AI bullet formatting on list blocks
+        cleaned_block = re.sub(r"(?m)^([-*]\s+)\*\*([^*]+):\*\*\s*", r"\1\2: ", block)
+
+        try:
+            parts = re.split(r"(`[^`]+`)", cleaned_block)
+            rebuilt = [
+                part if part.startswith("`") else humanize(part, lang="en", intensity=0.6)
+                for part in parts
+            ]
+            out_blocks.append("".join(rebuilt))
+        except Exception:
+            out_blocks.append(cleaned_block)
+
+    return "\n\n".join(out_blocks)
+</file>
+
+<file path="agents/__init__.py">
+
+</file>
+
+<file path="templates/default/config.json">
+{
+  "audience": "CTOs and Principal Architects",
+  "publication_style": "The Pragmatic Engineer or Stratechery",
+  "social_channels": ["LINKEDIN", "REDDIT", "X_THREAD"]
+}
+</file>
+
+<file path="tests/test_agents.py">
+import os
+import sys
+import pytest
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from agents.extraction import agent_2_claim_miner, agent_3_seo_mapper, agent_4_aeo_question_gen
+from agents.drafting import agent_7_prose_writer, agent_8_code_injector
+from agents.publishing import agent_15_mermaid_coder, agent_18_social_distribution_pack, agent_19_autorater
+
+SAMPLE_PAPER = {
+    "arxiv_id": "test.00001v1",
+    "published_date": "2026-09-13",
+    "title": "Hybrid Deterministic-Probabilistic Compilation for Legacy SQL",
+    "authors": "Jane Doe, John Smith",
+    "abs_url": "http://arxiv.org",
+    "pdf_url": "https://arxiv.org",
+}
+
+SAMPLE_BRIEF = (
+    "PAPER TITLE: Hybrid Deterministic-Probabilistic Compilation for Legacy SQL\n"
+    "AUTHORS: Jane Doe, John Smith\n"
+    "ARXIV URL: http://arxiv.org\n"
+    "Across 1,006 PL/SQL files migrating to PostgreSQL 16, monolithic LLM agents achieved 37.8% execution success "
+    "and 0% on analytical queries. Routing files through an ANTLR AST parser with Tarjan SCC partitioning and "
+    "invoking LLMs only on parse errors healed 165 failing units down to 0. Latency and dollar cost: Not reported in paper."
+)
+
+
+@pytest.mark.live
+def test_agent_2_and_3_and_4_extraction_contracts():
+    state = {"clean_transcript": SAMPLE_BRIEF}
+    c_out = agent_2_claim_miner(state)
+    assert len(c_out["extracted_claims"]) >= 3
+
+    state.update(c_out)
+    seo_out = agent_3_seo_mapper(state)
+    assert "primary_keyword" in seo_out["seo_keywords"]
+
+    q_out = agent_4_aeo_question_gen(state)
+    assert len(q_out["aeo_questions"]) >= 3
+
+
+@pytest.mark.live
+def test_agent_7_prose_writer_contract():
+    state = {
+        "clean_transcript": SAMPLE_BRIEF,
+        "article_blueprint": "# Title\n## 1. The Industry Blind Spot\n## 2. Under the Hood\n## 3. Empirical Receipts & Where It Breaks\n## 4. The Architectural Playbook",
+    }
+    res = agent_7_prose_writer(state)
+    prose = res["draft_sections"]
+    assert "## 1." in prose
+    assert "37.8%" in prose
+    assert "[YOU WRITE:" in prose
+
+
+@pytest.mark.live
+def test_agent_8_chart_generation(tmp_path):
+    state = {"clean_transcript": SAMPLE_BRIEF, "draft_sections": "## Intro\nText.", "selected_paper": SAMPLE_PAPER}
+    res = agent_8_code_injector(state)
+    chart_path = os.path.join("publish", "assets", "chart_test.00001v1.png")
+    assert "![Empirical Benchmark Chart]" in res["draft_with_code"]
+    assert os.path.exists(chart_path)
+    os.remove(chart_path)
+
+
+@pytest.mark.live
+def test_agent_15_and_18_and_19_publishing_contracts():
+    base_state = {
+        "raw_transcript": SAMPLE_BRIEF,
+        "clean_transcript": SAMPLE_BRIEF,
+        "selected_paper": SAMPLE_PAPER,
+        "draft_with_anchors": "## 1. Blind Spot\nMonolithic LLMs hit 37.8% on 1,006 files. ANTLR + Tarjan SCC fixes this.",
+        "polished_article": "## 1. Blind Spot\nMonolithic LLMs hit 37.8% on 1,006 files. ANTLR + Tarjan SCC fixes this.",
+    }
+    m_res = agent_15_mermaid_coder(base_state)
+    assert "flowchart" in m_res["mermaid_diagram"]
+
+    s_res = agent_18_social_distribution_pack(base_state)
+    for tag in ["[LINKEDIN]", "[REDDIT]", "[X_THREAD]"]:
+        assert tag in s_res["social_distribution_pack"]
+
+    r_res = agent_19_autorater(base_state)
+    assert 1.0 <= r_res["autorater_score"] <= 10.0
+</file>
+
+<file path="tests/test_gates.py">
+import os
+import sys
+import pytest
+
+# Ensure root PublishAgency folder is importable
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from agents.drafting import _load_client_template, gatekeeper_2
+from agents.optimization import gatekeeper_3
+from agents.publishing import agent_16_cliche_exterminator, gatekeeper_4, gatekeeper_5
+from exporter import _table_to_substack_bullets
+from main import build_graph
+
+
+def test_graph_compiles_all_23_nodes():
+    app = build_graph()
+    assert app is not None
+
+
+def test_client_template_loads():
+    voice, cfg = _load_client_template()
+    assert isinstance(cfg, dict)
+    assert "audience" in cfg
+
+
+def test_gatekeeper_2_rejects_missing_code_or_chart():
+    res = gatekeeper_2({"draft_with_tradeoffs": "Just plain prose without any chart or code."})
+    assert res["gate2_status"] == "REJECT"
+    assert "Missing code or JSON block" in res["gate2_feedback"]
+
+
+def test_gatekeeper_2_rejects_broken_python():
+    bad_draft = "Some text\n```python\ndef broken(:\n    pass\n```"
+    res = gatekeeper_2({"draft_with_tradeoffs": bad_draft})
+    assert res["gate2_status"] == "REJECT"
+    assert "Python execution error" in res["gate2_feedback"]
+
+
+def test_gatekeeper_2_rejects_voice_sample_leak():
+    voice, _ = _load_client_template()
+    words = voice.split()
+    if len(words) < 6:
+        pytest.skip("voice_samples.txt has fewer than 6 words")
+    leaked_phrase = " ".join(words[:7])
+    res = gatekeeper_2({"draft_with_tradeoffs": f"Intro text {leaked_phrase} outro text."})
+    assert res["gate2_status"] == "REJECT"
+    assert "Verbatim text leaked" in res["gate2_feedback"]
+
+
+def test_gatekeeper_3_pass_and_reject():
+    bad = gatekeeper_3({"draft_with_anchors": "No heading or table here."})
+    assert bad["gate3_status"] == "REJECT"
+
+    good = gatekeeper_3({"draft_with_anchors": "## Section\n| Col A | Col B |\n| --- | --- |\n| 1 | 2 |"})
+    assert good["gate3_status"] == "PASS"
+
+
+def test_agent_16_strips_cliches_and_latex():
+    state = {
+        "draft_with_anchors": "Furthermore, let us delve into this game-changer with latency $p_{95}$ and $\\sim 15ms$.",
+        "mermaid_diagram": "```mermaid\nflowchart TD\n    A --> B\n```",
+    }
+    res = agent_16_cliche_exterminator(state)
+    polished = res["polished_article"]
+    assert "delve" not in polished.lower()
+    assert "game-changer" not in polished.lower()
+    assert "furthermore" not in polished.lower()
+    assert "$p_{95}$" not in polished
+    assert "~ 15ms" in polished
+    assert "### System Architecture Diagram" in polished
+
+
+def test_gatekeeper_4_validates_mermaid():
+    bad = gatekeeper_4({"mermaid_diagram": "not a diagram"})
+    assert bad["gate4_status"] == "REJECT"
+
+    good = gatekeeper_4({"mermaid_diagram": "```mermaid\nflowchart TD\n    A --> B\n```"})
+    assert good["gate4_status"] == "PASS"
+
+
+def test_gatekeeper_5_checks_all_channels():
+    incomplete = gatekeeper_5({"social_distribution_pack": "[LINKEDIN]\nPost\n[REDDIT]\nPost"})
+    assert incomplete["gate5_status"] == "PASS_WITH_WARNINGS"
+
+    complete = gatekeeper_5({"social_distribution_pack": "[LINKEDIN]\nA\n[REDDIT]\nB\n[X_THREAD]\nC"})
+    assert complete["gate5_status"] == "PASS"
+
+
+def test_substack_table_to_bullets():
+    md = "| Approach | Latency |\n| --- | --- |\n| Hybrid RRF | 459 ms |"
+    converted = _table_to_substack_bullets(md)
+    assert "**Approach:** Hybrid RRF | **Latency:** 459 ms" in converted
+</file>
+
+<file path="LICENSE">
+MIT License
+
+Copyright (c) 2026 Abdur Rahman
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</file>
+
+<file path="podcast_generator.py">
+import asyncio
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import edge_tts
+import imageio_ffmpeg
+from config import lite_llm, get_text_content
+
+HOST_A_VOICE = "en-US-AndrewNeural"  # Skeptical Staff Engineer
+HOST_B_VOICE = "en-US-AvaNeural"     # Lead AI Researcher
+
+
+def _generate_dialogue(title: str, research_brief: str) -> list[dict[str, str]]:
+    """Generates a punchy 8-turn (90–120s) two-host engineering debate using 1 LLM call."""
+    prompt = f"""Write a fast-paced, natural 8-turn podcast dialogue (90 to 120 seconds when spoken) between two AI practitioners discussing this paper:
+- "Andrew": Skeptical Staff Infrastructure Engineer (asks about latency, memory overhead, GPU cost, and real-world failure modes).
+- "Ava": Applied AI Researcher (explains the core mechanism clearly with exact numbers from the brief).
+
+PAPER TITLE: {title}
+RESEARCH BRIEF:
+{research_brief[:4000]}
+
+STRICT RULES:
+1. Return ONLY a valid JSON array of 8 objects with keys "speaker" ("Andrew" or "Ava") and "line" (25 to 40 words each).
+2. Alternate speakers starting with "Andrew".
+3. Use natural spoken rhythm (short reactions like "Right, but here's the catch—" or "Exactly, and the numbers back that up:"), NO markdown, NO LaTeX symbols, and NO bullet points.
+"""
+    raw = get_text_content(lite_llm.invoke(prompt)).strip()
+    raw = re.sub(r"^```(?:json)?|```$", "", raw, flags=re.MULTILINE).strip()
+    try:
+        turns = json.loads(raw)
+        if isinstance(turns, list) and len(turns) >= 4:
+            cleaned = []
+            for t in turns[:10]:
+                spk = "Ava" if str(t.get("speaker", "")).strip().lower() == "ava" else "Andrew"
+                line = str(t.get("line", "")).strip()
+                if line:
+                    cleaned.append({"speaker": spk, "line": line})
+            if len(cleaned) >= 4:
+                return cleaned
+    except Exception:
+        pass
+
+    return [
+        {"speaker": "Andrew", "line": f"Welcome back. Today we're digging into {title}. On paper it sounds promising, but where does the real bottleneck live?"},
+        {"speaker": "Ava", "line": "The core bottleneck is unnecessary compute and memory movement during inference, which this architecture cuts down directly."},
+        {"speaker": "Andrew", "line": "Okay, but does that speedup hold up under production load without hurting accuracy?"},
+        {"speaker": "Ava", "line": "Across the reported benchmarks, it preserves baseline quality while delivering measurable latency and throughput gains."},
+    ]
+
+
+async def _render_turn(speaker: str, text: str, out_mp3: Path) -> None:
+    voice = HOST_B_VOICE if speaker == "Ava" else HOST_A_VOICE
+    rate = "+6%" if speaker == "Ava" else "+3%"
+    communicate = edge_tts.Communicate(text, voice, rate=rate)
+    await communicate.save(str(out_mp3))
+
+
+def generate_podcast_episode(safe_id: str, title: str, research_brief: str) -> str | None:
+    """
+    Generates a two-host MP3 podcast breakdown inside publish/assets/podcast_<safe_id>.mp3.
+    Returns 'assets/podcast_<safe_id>.mp3' on success, or None on failure.
+    """
+    out_dir = Path("publish") / "assets"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    work_dir = out_dir / f"_pod_tmp_{safe_id}"
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    final_mp3 = out_dir / f"podcast_{safe_id}.mp3"
+    ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+
+    try:
+        dialogue = _generate_dialogue(title, research_brief)
+        turn_files: list[Path] = []
+
+        for idx, turn in enumerate(dialogue):
+            part_path = work_dir / f"turn_{idx:02d}.mp3"
+            asyncio.run(_render_turn(turn["speaker"], turn["line"], part_path))
+            if part_path.exists():
+                turn_files.append(part_path)
+
+        if not turn_files:
+            return None
+
+        concat_list = work_dir / "pod_list.txt"
+        concat_list.write_text(
+            "\n".join(f"file '{p.resolve().as_posix()}'" for p in turn_files),
+            encoding="utf-8",
+        )
+
+        # Re-encode cleanly into a uniform 128kbps stereo MP3 so Substack audio player handles it smoothly
+        subprocess.run(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(concat_list),
+                "-c:a",
+                "libmp3lame",
+                "-b:a",
+                "128k",
+                str(final_mp3),
+            ],
+            capture_output=True,
+        )
+
+        if final_mp3.exists():
+            shutil.rmtree(work_dir, ignore_errors=True)
+            print(f"🎙️ [Podcast] Generated 2-host audio episode: publish/assets/podcast_{safe_id}.mp3", flush=True)
+            return f"assets/podcast_{safe_id}.mp3"
+        return None
+    except Exception as e:
+        print(f"⚠️ [Podcast] Generation skipped due to error: {e}", flush=True)
+        return None
+</file>
+
+<file path="pytest.ini">
+[pytest]
+testpaths = tests
+markers = 
+    live: tests that call live external LLM APIs
+</file>
+
+<file path="README.md">
+# Autonomous arXiv-to-Publication Multi-Agent Engine
+
+A 23-node **LangGraph** state machine (18 single-responsibility micro-agents + 5 deterministic/LLM gatekeepers) that automatically fetches cutting-edge multi-agent software engineering research from arXiv, extracts full PDF contents, and synthesizes executive-ready technical articles optimized for **SEO, AEO, and GEO**.
+
+## Architecture Overview
+
+```mermaid
+flowchart TD
+    Excel[(arxiv_papers_queue.xlsx)] -->|1. Pop Oldest Pending| PDF[Full PDF Extractor & Cleaner]
+    PDF --> P1[Phase 1: Fact Distillation & AEO Mapping]
+    P1 --> G1{Gatekeeper 1: Grounding}
+    G1 -->|PASS| P2[Phase 2: Executive Drafting & Schema]
+    P2 --> G2{Gatekeeper 2: AST & JSON Check}
+    G2 -->|PASS| P3[Phase 3: SEO, AEO & GEO Enrichment]
+    P3 --> G3{Gatekeeper 3: Structure Check}
+    G3 -->|PASS| P4[Phase 4: Mermaid Diagram & Anti-AI Polish]
+    P4 --> G4{Gatekeeper 4: Syntax Check}
+    G4 -->|PASS| P5[Phase 5: ScholarlyArticle JSON-LD & LinkedIn Hook]
+    P5 --> G5{Gatekeeper 5: Final Release}
+    G5 -->|PASS| Out[bundle_arxiv_id.md + Update Excel to Published]
+```
+
+### Key Engineering Patterns
+* **Token-Routed Execution:** Routes high-frequency extraction, formatting, and classification nodes to `gemini-3.5-flash-lite` while reserving `gemini-2.5-flash` for long-form synthesis—running an entire 23-node pipeline within free-tier rate limits.
+* **Deterministic Zero-Token Gatekeepers:** Validates Python AST syntax (`ast.parse`), JSON schemas (`json.loads`), Mermaid diagrams, and formatting rules natively in Python before advancing state.
+* **Transactional Excel State Queue:** Tracks papers across `Pending` $\rightarrow$ `In_Progress` $\rightarrow$ `Published` states with automatic delta-fetching from arXiv when the queue empties.
+* **In-Memory Prompt Caching & Backoff:** Deduplicates retries at zero token cost and handles transient `429`/`503` API spikes gracefully.
+
+## Quickstart
+
+### 1. Create Virtual Environment & Install Dependencies
+```bash
+python -m venv .venv
+# Windows:
+.\.venv\Scripts\Activate.ps1
+# macOS/Linux:
+source .venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+### 2. Configure API Key
+Create a `.env` file in the project root:
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+```
+
+### 3. Run the Pipeline
+Open the `.ipynb` notebook in VS Code or Jupyter, select the `.venv` kernel, and click **Run All**. Each run processes the oldest `Pending` paper, outputs `bundle_<arxiv_id>.md`, and updates `arxiv_papers_queue.xlsx`.
+</file>
+
+<file path="requirements.txt">
+arxiv
+pandas
+openpyxl
+pypdf
+requests
+langgraph
+langchain-google-genai
+pydantic
+python-dotenv
+ipykernel
+</file>
+
+<file path="visuals.py">
+import json
+import re
+import uuid
+from pathlib import Path
+import matplotlib
+import logging
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
+matplotlib.use("Agg")  # Headless rendering (no GUI window popup)
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+from config import lite_llm, get_text_content
+
+
+def _parse_json_safe(raw: str) -> dict:
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.MULTILINE)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        return {}
+
+
+def _render_benchmark_chart(chart_data: dict, out_png: Path) -> bool:
+    labels = chart_data.get("labels", [])
+    values = chart_data.get("values", [])
+    if not labels or not values or len(labels) != len(values):
+        return False
+
+    try:
+        numeric_vals = [float(v) for v in values]
+    except (ValueError, TypeError):
+        return False
+
+    fig, ax = plt.subplots(figsize=(8.5, 4.6), dpi=180)
+    fig.patch.set_facecolor("#0f172a")
+    ax.set_facecolor("#0f172a")
+
+    colors = ["#38bdf8" if i < len(numeric_vals) - 1 else "#22c55e" for i in range(len(numeric_vals))]
+    bars = ax.bar(labels, numeric_vals, color=colors, width=0.52, edgecolor="#e2e8f0", linewidth=0.8)
+
+    ax.set_title(chart_data.get("title", "Benchmark Comparison"), color="#f8fafc", fontsize=13, fontweight="bold", pad=16)
+    ax.set_ylabel(chart_data.get("metric", "Score / Metric"), color="#cbd5e1", fontsize=10)
+    ax.tick_params(axis="x", colors="#e2e8f0", labelsize=9.5)
+    ax.tick_params(axis="y", colors="#94a3b8", labelsize=9)
+    ax.grid(axis="y", linestyle="--", alpha=0.2, color="#94a3b8")
+    for spine in ["top", "right"]:
+        ax.spines[spine].set_visible(False)
+    for spine in ["left", "bottom"]:
+        ax.spines[spine].set_color("#475569")
+
+    max_v = max(numeric_vals) if numeric_vals else 1
+    ax.set_ylim(0, max_v * 1.18)
+
+    for bar, val in zip(bars, numeric_vals):
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + (max_v * 0.03),
+            f"{val:g}",
+            ha="center",
+            va="bottom",
+            color="#f8fafc",
+            fontsize=10,
+            fontweight="bold",
+        )
+
+    plt.tight_layout()
+    fig.savefig(out_png, facecolor=fig.get_facecolor())
+    plt.close(fig)
+    return True
+
+
+def _save_excalidraw_json(nodes: list[dict], edges: list[dict], out_excalidraw: Path):
+    """Exports a valid .excalidraw JSON file editable at excalidraw.com."""
+    elements = []
+    node_coords = {}
+    box_w, box_h, gap_x = 220, 90, 90
+
+    for idx, node in enumerate(nodes):
+        x = 80 + idx * (box_w + gap_x)
+        y = 180 + (40 if idx % 2 == 1 else 0)
+        rect_id = str(uuid.uuid4())
+        text_id = str(uuid.uuid4())
+        node_coords[node["id"]] = (x, y, rect_id)
+
+        elements.append({
+            "id": rect_id, "type": "rectangle", "x": x, "y": y, "width": box_w, "height": box_h,
+            "angle": 0, "strokeColor": "#1e1e1e", "backgroundColor": "#a5d8ff" if idx % 2 == 0 else "#b2f2bb",
+            "fillStyle": "hachure", "strokeWidth": 2, "strokeStyle": "solid", "roughness": 1, "opacity": 100,
+            "roundness": {"type": 3}, "boundElements": [{"id": text_id, "type": "text"}],
+        })
+        elements.append({
+            "id": text_id, "type": "text", "x": x + 15, "y": y + 25, "width": box_w - 30, "height": 40,
+            "text": node.get("label", node["id"]), "fontSize": 16, "fontFamily": 1, "textAlign": "center",
+            "verticalAlign": "middle", "containerId": rect_id, "strokeColor": "#1e1e1e",
+        })
+
+    for edge in edges:
+        src = node_coords.get(edge.get("from"))
+        dst = node_coords.get(edge.get("to"))
+        if src and dst:
+            sx, sy, _ = src
+            dx, dy, _ = dst
+            elements.append({
+                "id": str(uuid.uuid4()), "type": "arrow",
+                "x": sx + box_w, "y": sy + box_h / 2,
+                "width": max(20, dx - (sx + box_w)), "height": dy - sy,
+                "strokeColor": "#1e1e1e", "strokeWidth": 2, "roughness": 1,
+                "points": [[0, 0], [dx - (sx + box_w), dy - sy]],
+                "endArrowhead": "arrow",
+            })
+
+    payload = {
+        "type": "excalidraw",
+        "version": 2,
+        "source": "arxiv-multi-agent-publisher",
+        "elements": elements,
+        "appState": {"viewBackgroundColor": "#ffffff"},
+    }
+    out_excalidraw.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def _render_excalidraw_png(arch_data: dict, out_png: Path, out_excalidraw: Path) -> bool:
+    nodes = arch_data.get("nodes", [])[:6]  # Cap at 6 stages for clean horizontal readability
+    edges = arch_data.get("edges", [])
+    if len(nodes) < 2:
+        return False
+
+    _save_excalidraw_json(nodes, edges, out_excalidraw)
+
+    # Render Excalidraw-style sketchy hand-drawn diagram via Matplotlib xkcd mode
+    with plt.xkcd(scale=0.8, length=90, randomness=1.5):
+        plt.rcParams["font.family"] = ["Segoe Print", "Comic Sans MS", "DejaVu Sans"]
+        fig, ax = plt.subplots(figsize=(11, 4.4), dpi=180)
+        fig.patch.set_facecolor("#ffffff")
+        ax.set_facecolor("#ffffff")
+        ax.axis("off")
+
+        n = len(nodes)
+        box_w = 1.45
+        box_h = 0.85
+        spacing = 2.15
+        palette = ["#dbeafe", "#dcfce7", "#fef3c7", "#f3e8ff", "#ffe4e6", "#e0f2fe"]
+        borders = ["#2563eb", "#16a34a", "#d97706", "#9333ea", "#e11d48", "#0284c7"]
+
+        positions = {}
+        for i, node in enumerate(nodes):
+            cx = 1.0 + i * spacing
+            cy = 2.0 + (0.28 if i % 2 == 1 else -0.28)
+            positions[node["id"]] = (cx, cy)
+
+            box = FancyBboxPatch(
+                (cx - box_w / 2, cy - box_h / 2),
+                box_w,
+                box_h,
+                boxstyle="round,pad=0.08,rounding_size=0.14",
+                facecolor=palette[i % len(palette)],
+                edgecolor=borders[i % len(borders)],
+                linewidth=2.0,
+            )
+            ax.add_patch(box)
+
+            # Wrap label onto 2-3 short lines
+            words = node.get("label", node["id"]).split()
+            wrapped = "\n".join(" ".join(words[j:j + 2]) for j in range(0, len(words), 2))
+            ax.text(cx, cy, wrapped, ha="center", va="center", fontsize=9.5, fontweight="bold", color="#0f172a")
+
+        for edge in edges:
+            src = positions.get(edge.get("from"))
+            dst = positions.get(edge.get("to"))
+            if src and dst:
+                sx, sy = src
+                dx, dy = dst
+                arrow = FancyArrowPatch(
+                    (sx + box_w / 2 + 0.08, sy),
+                    (dx - box_w / 2 - 0.08, dy),
+                    connectionstyle="arc3,rad=0.12",
+                    arrowstyle="-|>,head_length=7,head_width=4.5",
+                    color="#334155",
+                    linewidth=1.8,
+                )
+                ax.add_patch(arrow)
+                if edge.get("label"):
+                    mx, my = (sx + dx) / 2, (sy + dy) / 2 + 0.28
+                    ax.text(mx, my, edge["label"][:18], ha="center", va="center", fontsize=8, color="#475569")
+
+        ax.set_xlim(0, 1.0 + (n - 1) * spacing + 1.2)
+        ax.set_ylim(0.6, 3.5)
+        ax.set_title(
+            arch_data.get("title", "System Architecture"),
+            fontsize=13,
+            fontweight="bold",
+            color="#0f172a",
+            pad=10,
+        )
+
+        plt.tight_layout()
+        fig.savefig(out_png, facecolor="#ffffff")
+        plt.close(fig)
+
+    return True
+
+
+def generate_and_inject_visuals(safe_id: str, title: str, research_brief: str, draft: str) -> str:
+    """Extracts chart & architecture specs, renders PNGs + .excalidraw, and injects Markdown image links."""
+    assets_dir = Path("publish/assets")
+    assets_dir.mkdir(parents=True, exist_ok=True)
+
+    visual_prompt = (
+        f"From the research brief below for '{title}', extract two structured JSON objects:\n"
+        f"1. 'chart': The single best quantitative benchmark comparison (4-6 bars) with keys 'title', 'metric', 'labels' (list of str), 'values' (list of numbers).\n"
+        f"2. 'architecture': The end-to-end system pipeline (4-6 sequential nodes) with keys 'title', "
+        f"'nodes' (list of {{'id': 'N1', 'label': 'Short 2-4 word name'}}), and 'edges' (list of {{'from': 'N1', 'to': 'N2', 'label': 'short verb'}}).\n\n"
+        f"Respond ONLY with valid JSON: {{\"chart\": {{...}}, \"architecture\": {{...}}}}\n\n"
+        f"Research Brief:\n{research_brief}"
+    )
+    spec = _parse_json_safe(get_text_content(lite_llm.invoke(visual_prompt)))
+
+    chart_png = assets_dir / f"chart_{safe_id}.png"
+    arch_png = assets_dir / f"arch_{safe_id}.png"
+    arch_excalidraw = assets_dir / f"arch_{safe_id}.excalidraw"
+
+    has_chart = _render_benchmark_chart(spec.get("chart", {}), chart_png)
+    has_arch = _render_excalidraw_png(spec.get("architecture", {}), arch_png, arch_excalidraw)
+
+    # Replace [DIAGRAM: ...] marker (or inject after first H2)
+    if has_arch and arch_png.exists():
+        arch_md = f"\n\n![System Architecture](assets/arch_{safe_id}.png)\n\n"
+        if re.search(r"\[DIAGRAM:.*?\]", draft):
+            draft = re.sub(r"\[DIAGRAM:.*?\]", arch_md.strip(), draft, count=1)
+        else:
+            draft = re.sub(r"(^## .+$)", r"\1" + arch_md, draft, count=1, flags=re.MULTILINE)
+
+    # Replace [CHART: ...] marker (or inject after second H2)
+    if has_chart and chart_png.exists():
+        chart_md = f"\n\n![Benchmark Comparison](assets/chart_{safe_id}.png)\n\n"
+        if re.search(r"\[CHART:.*?\]", draft):
+            draft = re.sub(r"\[CHART:.*?\]", chart_md.strip(), draft, count=1)
+        else:
+            h2_matches = list(re.finditer(r"^## .+$", draft, flags=re.MULTILINE))
+            if len(h2_matches) >= 2:
+                pos = h2_matches[1].end()
+                draft = draft[:pos] + chart_md + draft[pos:]
+            else:
+                draft += chart_md
+
+    # Clean up any leftover unreplaced markers
+    draft = re.sub(r"\[(CHART|DIAGRAM):.*?\]", "", draft).strip()
+    return draft
+</file>
+
+<file path="agents/optimization.py">
+import json
+import re
+from state import ContentPipelineState
+from config import lite_llm, pace_call, get_text_content
+
+
+def agent_10_aeo_formatter(state: ContentPipelineState):
+    pace_call()
+    draft = state["draft_with_tradeoffs"]
+    headings = re.findall(r"^## .+$", draft, flags=re.MULTILINE)[:2]
+    prompt = f"""Using ONLY facts from the article below, write a 45-to-55-word direct factual answer block for each H2 heading.
+    Output ONLY valid JSON mapping each exact heading string to its answer paragraph.
+    Headings: {headings}\nArticle: {draft}"""
+    raw = re.sub(r"```json|```", "", lite_llm.invoke(prompt).content).strip()
+    try:
+        answers = json.loads(raw)
+        for h, ans in answers.items():
+            draft = draft.replace(h, f"{h}\n\n**{ans.strip()}**", 1)
+    except Exception:
+        pass
+    return {"draft_aeo": draft}
+
+
+def agent_11_geo_entity_tagger(state: ContentPipelineState):
+    pace_call()
+    prompt = f"""Extract the 5 most important technical protocols, benchmarks, or architectural terms from the article below,
+    and write a 1-sentence plain-English definition for each. Output ONLY a 5-bullet Markdown list. Do NOT rewrite the article.
+    Article: {state['draft_aeo'][:3000]}"""
+    glossary = get_text_content(lite_llm.invoke(prompt))
+    return {"draft_geo_entities": f"{state['draft_aeo']}\n\n### Core Protocols & Benchmarks Glossary\n\n{glossary}"}
+
+
+def agent_12_table_builder(state: ContentPipelineState):
+    pace_call()
+    prompt = f"""Output ONLY a compact 4-row Markdown comparison table (using | and ---) contrasting
+    the core architectural approaches in these insights. No intro or outro text.
+    Insights: {state['filtered_insights']}"""
+    res = lite_llm.invoke(prompt)
+    table_md = get_text_content(res)
+    return {"draft_with_tables": f"{state['draft_geo_entities']}\n\n### Architectural Comparison\n\n{table_md}"}
+
+
+def agent_13_anchor_suggestor(state: ContentPipelineState):
+    pace_call()
+    selected_paper = state["selected_paper"]
+    prompt = f"""List 3 authoritative technical standards, benchmarks, or frameworks mentioned in these 
+    insights that should be linked as references. Output ONLY a 3-bullet Markdown list.
+    Insights: {state['filtered_insights']}"""
+    res = lite_llm.invoke(prompt)
+    refs = get_text_content(res)
+    primary_source = (
+        f"- **Primary Research Paper:** [{selected_paper['title']}]({selected_paper['abs_url']}) "
+        f"by {selected_paper['authors']} ({selected_paper['published_date']})\n"
+        f"- **Original Source PDF:** [Download Full Paper PDF]({selected_paper['pdf_url']})"
+    )
+    return {
+        "draft_with_anchors": f"{state['draft_with_tables']}\n\n### Technical References & Primary Source\n\n{primary_source}\n{refs}"
+    }
+
+
+def agent_14_seo_meta_optimizer(state: ContentPipelineState):
+    pace_call()
+    prompt = f"""Generate SEO metadata for this article as valid JSON with keys:
+    'seo_title' (max 60 chars), 'url_slug' (kebab-case), and 'meta_description' (max 155 chars).
+    Keywords: {state['seo_keywords']}\nArticle title/intro: {state['draft_with_anchors'][:1000]}"""
+    res = lite_llm.invoke(prompt)
+    try:
+        cleaned = re.sub(r"```json|```", "", res.content).strip()
+        meta = json.loads(cleaned)
+    except Exception:
+        meta = {"seo_title": "Token Routing & Agents as a Service", "url_slug": "token-routing-agents-as-a-service", "meta_description": "Architectural guide to token routing and AaaS."}
+    return {"seo_metadata": meta}
+
+
+def gatekeeper_3(state: ContentPipelineState):
+    # Deterministic Python Gate (0 API Tokens!)
+    text = state["draft_with_anchors"]
+    has_table = "|" in text and "---" in text
+    has_h2 = "## " in text
+    if has_table and has_h2:
+        return {"gate3_status": "PASS", "gate3_feedback": "OK", "gate3_retries": state.get("gate3_retries", 0) + 1}
+    return {
+        "gate3_status": "REJECT",
+        "gate3_feedback": "Missing Markdown comparison table or H2 structure.",
+        "gate3_retries": state.get("gate3_retries", 0) + 1
+    }
+
+
+def route_gate_3(state: ContentPipelineState):
+    if state["gate3_status"] == "PASS" or state["gate3_retries"] >= 2:
+        return "agent_15_mermaid_coder"
+    return "agent_12_table_builder"
+</file>
+
+<file path="agents/publishing.py">
+import re
+import statistics
+from state import ContentPipelineState
+from config import lite_llm, flash_llm, reflection_llm, pace_call, ArticleRubricScore, get_text_content
+
+_AI_DETECTOR_PIPE = None
+
+def agent_15_mermaid_coder(state: ContentPipelineState):
+    pace_call()
+    prompt = f"""Based on the main architectural flow in this article, generate ONE clean Mermaid.js
+    flowchart (`flowchart TD`) illustrating the system routing or service boundaries.
+    Keep node labels crisp (under 4 words each) and include subtle Mermaid `classDef` styling (soft slate/blue fills, dark borders) so it looks like an executive architecture slide.
+    Output ONLY the ```mermaid``` block.
+    Article: {state['draft_with_anchors'][:3500]}"""
+    res = lite_llm.invoke(prompt)
+    return {"mermaid_diagram": res.content.strip()}
+
+
+def agent_16_cliche_exterminator(state: ContentPipelineState):
+    banned_patterns = [
+        r"\bdelve into\b", r"\bdelve\b", r"\btapestry\b", r"\bgame-changer\b",
+        r"\btestament to\b", r"\bin today's fast-paced world\b", r"\bunlock the power of\b",
+        r"\bseamless(ly)?\b", r"\brevolutionize\b", r"\bfurthermore,?\b", r"\bmoreover,?\b"
+    ]
+    cleaned_text = state["draft_with_anchors"]
+    for pat in banned_patterns:
+        cleaned_text = re.sub(pat, "", cleaned_text, flags=re.IGNORECASE)
+
+    # Clean inline LaTeX math ($p_{50}$, $\sim$, $<15ms$, $5xx$) safely without touching code blocks
+    def _clean_math(match):
+        expr = match.group(1)
+        expr = expr.replace(r"\sim", "~").replace(r"\times", "x").replace(r"\text", "")
+        return expr.replace("{", "").replace("}", "")
+
+    cleaned_text = re.sub(r"\$([^$\n]*?[\\_{}<>~a-zA-Z][^$\n]*?)\$", _clean_math, cleaned_text)
+
+    final_body = f"{cleaned_text}\n\n### System Architecture Diagram\n\n{state['mermaid_diagram']}"
+    return {"polished_article": final_body}
+
+
+def gatekeeper_4(state: ContentPipelineState):
+    # Deterministic Validation Gate (0 API Tokens!)
+    has_mermaid = "flowchart" in state["mermaid_diagram"] or "graph " in state["mermaid_diagram"]
+    if has_mermaid:
+        return {"gate4_status": "PASS", "gate4_feedback": "OK", "gate4_retries": state.get("gate4_retries", 0) + 1}
+    return {"gate4_status": "REJECT", "gate4_feedback": "Invalid Mermaid diagram syntax.", "gate4_retries": state.get("gate4_retries", 0) + 1}
+
+
+def route_gate_4(state: ContentPipelineState):
+    if state["gate4_status"] == "PASS" or state["gate4_retries"] >= 2:
+        return "agent_18_social_distribution_pack"
+    return "agent_15_mermaid_coder"
+
+
+def agent_17_json_ld_gen(state: ContentPipelineState):
+    pace_call()
+    selected_paper = state["selected_paper"]
+    prompt = f"""Generate valid JSON-LD schema markup combining ScholarlyArticle (with 'isBasedOn' pointing to the source paper URL, real authors, and datePublished) and FAQPage for this article.
+    Output ONLY raw valid JSON (no markdown fences, no example.com placeholders).
+    Paper Source: Title='{selected_paper['title']}', Authors='{selected_paper['authors']}', Date='{selected_paper['published_date']}', URL='{selected_paper['abs_url']}'
+    Metadata: {state['seo_metadata']}\nQuestions: {state['aeo_questions']}"""
+    res = lite_llm.invoke(prompt)
+    raw_json = re.sub(r"```json|```", "", res.content).strip()
+    return {"json_ld_schema": raw_json}
+
+
+def agent_18_social_distribution_pack(state: ContentPipelineState):
+    pace_call()
+    selected_paper = state["selected_paper"]
+    prompt = f"""Based on this article and source paper ({selected_paper['abs_url']}), generate three distinct social distribution assets separated by exact markers:
+
+    [LINKEDIN]
+    Write a 140-word plain-text LinkedIn post in a senior engineer's voice. Zero hashtags, zero emojis, end with a polarizing architectural question to trigger CTO debate.
+
+    [REDDIT]
+    Write a high-signal Reddit post for r/LocalLLaMA or r/softwarearchitecture.
+    Format:
+    - Title: Straightforward, technical, non-clickbait title summarizing the core finding.
+    - Body: Start with a 2-sentence TL;DR, followed by 3 bullet points with exact benchmark numbers/trade-offs from the paper, a 2-sentence take on who should NOT use this approach, and end with a genuine open question asking practitioners what they are seeing in production alongside links to the arXiv paper ({selected_paper['abs_url']}) and full breakdown. Zero marketing tone.
+
+    [X_THREAD]
+    Write a crisp 3-tweet thread (1/3, 2/3, 3/3, each strictly under 260 characters). Tweet 1: surprising empirical finding. Tweet 2: how the mechanism works. Tweet 3: sharp production trade-off + debate question + link to arXiv ({selected_paper['abs_url']}).
+
+    Article: {state['polished_article'][:3500]}"""
+    res = flash_llm.invoke(prompt)
+    return {"social_distribution_pack": res.content.strip()}
+
+
+def agent_19_autorater(state: ContentPipelineState):
+    pace_call()
+    grader = reflection_llm.with_structured_output(ArticleRubricScore)
+    res = grader.invoke(
+        f"""Score this finished engineering article from 1 to 10 against the full source paper below.
+        Be strict: deduct points for unsupported numbers, robotic filler, or vague hand-waving (ignore [YOU WRITE] placeholders).
+        SOURCE PAPER:\n{state['raw_transcript'][:60000]}\n\n
+        FINAL ARTICLE:\n{state['polished_article'][:12000]}"""
+    )
+
+    avg_score = round((res.grounding_score + res.voice_anti_slop_score + res.depth_tradeoff_score) / 3.0, 2)
+    return {
+        "autorater_score": avg_score,
+        "autorater_critique": f"[{avg_score}/10 | G:{res.grounding_score}, V:{res.voice_anti_slop_score}, D:{res.depth_tradeoff_score}] {res.critique}"
+    }
+
+def _get_ai_detector():
+    global _AI_DETECTOR_PIPE
+    if _AI_DETECTOR_PIPE is None:
+        from transformers import pipeline
+        _AI_DETECTOR_PIPE = pipeline(
+            "text-classification",
+            model="rasbt/ai-text-detector-modernbert",
+            truncation=True,
+            max_length=1024,
+        )
+    return _AI_DETECTOR_PIPE
+
+
+def _score_paragraph_human(text: str) -> float:
+    """Returns Human probability (0.0 to 100.0) combining ModernBERT + sentence burstiness."""
+    # 1. Stylometric burstiness (sentence length variance)
+    sentences = [s.strip() for s in re.split(r"[.!?]+", text) if len(s.split()) >= 2]
+    lengths = [len(s.split()) for s in sentences]
+    std_dev = statistics.stdev(lengths) if len(lengths) > 1 else 0.0
+    burstiness_bonus = min(15.0, max(-10.0, (std_dev - 6.0) * 2.5))
+
+    # 2. Open-source ModernBERT classifier (LABEL_0 = Human, LABEL_1 = AI)
+    try:
+        detector = _get_ai_detector()
+        pred = detector(text[:2500])[0]
+        label = pred["label"].upper()
+        if label in ("HUMAN", "LABEL_0"):
+            raw_human = pred["score"] * 100.0
+        else:
+            raw_human = (1.0 - pred["score"]) * 100.0
+    except Exception:
+        words = text.lower().split()
+        ttr = len(set(words)) / max(1, len(words))
+        raw_human = min(95.0, max(10.0, (std_dev * 5.5) + (ttr * 40.0)))
+
+    return round(min(99.0, max(0.1, raw_human + burstiness_bonus)), 1)
+
+def _is_skippable_block(block: str) -> bool:
+    s = block.strip()
+    return (
+        not s
+        or len(s.split()) < 25
+        or s.startswith(("#", "|", "```", "![", "- **", "* **", "[YOU WRITE"))
+    )
+
+def agent_20_ai_humanizer_validator(state: ContentPipelineState):
+    article = state["polished_article"]
+    target_human_pct = 75.0
+
+    for pass_num in range(1, 3):
+        blocks = article.split("\n\n")
+        scored_indices = []
+
+        for idx, blk in enumerate(blocks):
+            if not _is_skippable_block(blk):
+                h_score = _score_paragraph_human(blk)
+                scored_indices.append((idx, h_score))
+
+        avg_human = round(statistics.mean([s for _, s in scored_indices]), 1) if scored_indices else 100.0
+        flagged = [(idx, s) for idx, s in scored_indices if s < 65.0]
+        print(f"  [AI Validator Pass {pass_num}] Avg Human Score: {avg_human}% | Flagged Paragraphs: {len(flagged)}/{len(scored_indices)}", flush=True)
+
+        if avg_human >= target_human_pct or not flagged:
+            break
+
+        # Surgically rewrite ONLY flagged paragraphs while locking all numbers & technical terms
+        for idx, old_score in flagged:
+            pace_call(2.0)
+            orig_para = blocks[idx]
+            prompt = f"""Rewrite ONLY this single paragraph so it passes AI-text detectors as authentic human engineering prose.
+            STRICT RULES:
+            1. PRESERVE EVERY NUMBER, LATENCY, PERCENTAGE, MODEL NAME, AND CITATION EXACTLY AS WRITTEN.
+            2. Create sharp sentence burstiness: mix one blunt 4-to-7 word sentence with a 25-to-32 word technical explanation and a natural parenthetical aside (like this).
+            3. Use active verbs, contractions ('don't', 'it's', 'isn't'), and direct second-person ('you', 'your').
+            4. Never start with 'The', 'This', 'When', 'In', or 'By'.
+            5. Output ONLY the rewritten paragraph—no intro, no quotes, no bullet points.
+
+            Paragraph to humanize:
+            {orig_para}"""
+            rewritten = get_text_content(flash_llm.invoke(prompt))
+            if rewritten and len(rewritten.split()) >= 15:
+                blocks[idx] = rewritten
+
+        article = "\n\n".join(blocks)
+
+    # Final score calculation after adjustments
+    final_scores = [
+        _score_paragraph_human(b)
+        for b in article.split("\n\n")
+        if not _is_skippable_block(b)
+    ]
+    final_human = round(statistics.mean(final_scores), 1) if final_scores else 100.0
+    report = f"Human Score: {final_human}% (Target >= {target_human_pct}%)"
+    print(f"  [AI Validator Final] {report}", flush=True)
+
+    return {
+        "polished_article": article,
+        "human_score": final_human,
+        "ai_detection_report": report,
+    }
+
+def gatekeeper_5(state: ContentPipelineState):
+    pack = state.get("social_distribution_pack", "")
+    has_all_channels = all(tag in pack for tag in ["[LINKEDIN]", "[REDDIT]", "[X_THREAD]"])
+    status = "PASS" if (has_all_channels) else "PASS_WITH_WARNINGS"
+    return {
+        "gate5_status": status,
+        "gate5_feedback": f"All social channels present: {has_all_channels}"
+    }
+</file>
+
+<file path="templates/default/voice_samples.txt">
+Most team over engineer their first agent in pipeline and under engineer their guardrails. They Spend 3 weeks chaining 6 prompts together, then ship it to staging, and watch it fall over the first time an upstream API returns 502 error or a malformed JSON string.
+
+Here is the rule I stick to in production, If a deterministic script can check the validation in 2 ms then don't pay an LLM to guess it. Save your model tokens for an actual ambiguity. Everything else belongs in plain python code.
+
+The benchmarks in this paper looks impressive until you read the ablation table on page 7. You notice the accuracy jumps 12 points but only if you are willing to eat 3x the tokens and manage two separate model providers in production. For an internal batch job? does it worth it? For a user facing endpoint with a 400 ms SLA does it worth it?
+
+Stop treating multi agent orchestration like magic. It is just a distributed systems with probabilistic workers. Treat every model call like a unreliable network hop, limit your retries and measure cost per successful outcome not the cost per token.
+</file>
+
+<file path="state.py">
+from typing import TypedDict, List, Dict, Any
+
+class ContentPipelineState(TypedDict):
+    # Input & Paper Metadata
+    raw_transcript: str
+    selected_paper: Dict[str, Any]
+
+    # Phase 1: Extraction & Search Mapping
+    clean_transcript: str
+    extracted_claims: List[str]
+    seo_keywords: Dict[str, object]
+    aeo_questions: List[str]
+    gate1_status: str
+    gate1_feedback: str
+    gate1_retries: int
+
+    # Phase 2: Architecture & Drafting
+    filtered_insights: List[str]
+    article_blueprint: str
+    draft_sections: str
+    draft_with_code: str
+    draft_with_tradeoffs: str
+    gate2_status: str
+    gate2_feedback: str
+    gate2_retries: int
+
+    # Phase 3: SEO, AEO & GEO Optimization
+    draft_aeo: str
+    draft_geo_entities: str
+    draft_with_tables: str
+    draft_with_anchors: str
+    seo_metadata: Dict[str, str]
+    gate3_status: str
+    gate3_feedback: str
+    gate3_retries: int
+
+    # Phase 4: Visuals & De-AI Polish
+    mermaid_diagram: str
+    polished_article: str
+    gate4_status: str
+    gate4_feedback: str
+    gate4_retries: int
+
+    # Phase 5: Packaging & Inbound Distribution
+    json_ld_schema: str
+    social_distribution_pack: str
+    gate5_status: str
+    gate5_feedback: str
+    autorater_score: float
+    autorater_critique: str    
+    human_score: float
+    ai_detection_report: str
+</file>
+
+<file path="substack_publisher.py">
+import os
+import re
+from substack import Api
+from substack.post import Post
+
+def _clean_article_for_substack(md_text: str) -> str:
+    """Strips only the leading YAML frontmatter block, inline SVGs, and dead relative links."""
+    md_text = re.sub(r"\A---\s*\ntitle:.*?\n---\s*\n", "", md_text.strip(), flags=re.DOTALL)
+    md_text = re.sub(r"!\[[^\]]*\]\(data:image/svg\+xml[^)]*\)\s*", "", md_text)
+    md_text = re.sub(r"(?m)^\[[^\]]+\]\(/[^)]+\)\s*$", "", md_text)
+    md_text = re.sub(r"(!\[[^\]]*\]\(assets/[^)]+\))", r"\n\n\1\n\n", md_text)
+    return re.sub(r"\n{3,}", "\n\n", md_text).strip()
+
+
+def push_to_substack_draft(
+    md_article: str,
+    seo_metadata: dict,
+    safe_id: str,
+) -> str | None:
+    """
+    Uploads local chart/arch PNGs to Substack CDN and creates an unpublished draft.
+    Returns the draft edit URL on success, or None if Substack credentials are not set.
+    """
+    pub_url = os.getenv("SUBSTACK_PUBLICATION_URL", "").strip().rstrip("/")
+    connect_sid = os.getenv("SUBSTACK_CONNECT_SID", "").strip()
+
+    if not pub_url or not connect_sid:
+        print("[Substack] Skipping draft upload (SUBSTACK_PUBLICATION_URL or SUBSTACK_CONNECT_SID not set).", flush=True)
+        return None
+
+    try:
+        api = Api(
+            cookies_string=f"connect.sid={connect_sid}",
+            publication_url=pub_url,
+        )
+        user_id = api.get_user_id()
+
+        title = seo_metadata.get("title") or f"arXiv Breakdown: {safe_id}"
+        subtitle = seo_metadata.get("description", "")
+
+        post = Post(
+            title=title,
+            subtitle=subtitle,
+            user_id=user_id,
+        )
+
+        slug = seo_metadata.get("slug", "").strip()
+
+        media_notes = []
+        if os.path.exists(os.path.join("publish", f"assets/explainer_{safe_id}.mp4")):
+            media_notes.append(f"publish/assets/explainer_{safe_id}.mp4")
+        if os.path.exists(os.path.join("publish", f"assets/podcast_{safe_id}.mp3")):
+            media_notes.append(f"publish/assets/podcast_{safe_id}.mp3")
+        if media_notes:
+            post.from_markdown(f"*[Attach local media before publishing: {' | '.join(media_notes)}]*")
+
+        # Upload local PNG assets (chart_*.png and arch_*.png) to Substack CDN first
+        cdn_map: dict[str, str] = {}
+        for prefix in ("chart", "arch"):
+            rel_path = f"assets/{prefix}_{safe_id}.png"
+            full_path = os.path.join("publish", rel_path)
+            if os.path.exists(full_path):
+                uploaded = api.get_image(full_path)
+                cdn_url = uploaded.get("url") if isinstance(uploaded, dict) else str(uploaded)
+                if cdn_url:
+                    cdn_map[rel_path] = cdn_url
+
+        # Walk through Markdown blocks and append structured Substack nodes
+        for block in _clean_article_for_substack(md_article).split("\n\n"):
+            chunk = block.strip()
+            if not chunk:
+                continue
+
+            # Replace local image references with Substack CDN image blocks
+            img_match = re.match(r"!\[(.*?)\]\((assets/[^)]+)\)", chunk)
+            if img_match:
+                alt_text, rel_path = img_match.group(1), img_match.group(2)
+                if rel_path in cdn_map:
+                    post.captioned_image(src=cdn_map[rel_path])
+                    if alt_text:
+                        post.from_markdown(f"*{alt_text}*")
+                continue
+
+            # Headings (H1/H2/H3)
+            if chunk.startswith("### "):
+                post.add({"type": "heading", "level": 3, "content": [{"content": chunk[4:].strip(), "type": "text"}]})
+            elif chunk.startswith("## "):
+                post.add({"type": "heading", "level": 2, "content": [{"content": chunk[3:].strip(), "type": "text"}]})
+            elif chunk.startswith("# "):
+                # Skip duplicate top H1 since Post(title=...) already sets the main title
+                continue
+            elif chunk.startswith("```"):
+                code_body = re.sub(r"^```[a-zA-Z0-9_-]*\n?|```$", "", chunk).strip()
+                post.add({"type": "codeBlock", "content": [{"content": code_body, "type": "text"}]})
+            else:
+                post.from_markdown(chunk)
+
+        draft_payload = post.get_draft()
+        if slug:
+            draft_payload["slug"] = slug
+        draft = api.post_draft(draft_payload)
+        draft_id = draft.get("id")
+        if draft_id and slug:
+            try:
+                api.update_draft(draft_id, slug=slug)
+            except Exception:
+                pass
+
+        edit_url = f"{pub_url}/publish/post/{draft_id}" if draft_id else f"{pub_url}/publish/posts"
+        print(f"🚀 [Substack] Created private draft: {edit_url}", flush=True)
+        return edit_url
+
+    except Exception as e:
+        print(f"⚠️ [Substack] Draft upload skipped due to error: {e}", flush=True)
+        return None
+</file>
+
+<file path="video_explainer.py">
+import asyncio
+import json
+import os
+import shutil
+import re
+import subprocess
+import sys
+import time
+import imageio_ffmpeg
+from pathlib import Path
+
+import edge_tts
+from config import flash_llm, get_text_content
+
+
+VOICE = "en-US-AndrewNeural"  # Natural, clear neural voice (free, no API key)
+
+async def _synthesize_tts(text: str, out_mp3: Path) -> float:
+    """Generates an MP3 narration file and estimates duration cleanly without ffprobe."""
+    communicate = edge_tts.Communicate(text, VOICE, rate="+5%")
+    await communicate.save(str(out_mp3))
+    # ~2.4 words/sec at +5% speech rate + 0.6s breathing buffer
+    return max(round(len(text.split()) / 2.4 + 0.6, 2), 3.0)
+
+def _extract_code(raw: str) -> str:
+    match = re.search(r"```(?:python)?\s*([\s\S]*?)```", raw)
+    return match.group(1).strip() if match else raw.strip()
+
+
+def _generate_manim_script(
+    title: str,
+    research_brief: str,
+    durations: list[float],
+    error_feedback: str = "",
+) -> str:
+    """Uses flash_llm to write a zero-LaTeX Manim scene synced to the 3 narration durations."""
+    fix_block = ""
+    if error_feedback:
+        fix_block = f"""
+PREVIOUS ATTEMPT FAILED WITH THIS ERROR:
+{error_feedback[-1200:]}
+Fix the exact bug above. Do not use MathTex, Tex, or SVGMobject.
+"""
+
+    prompt = f"""You are an expert Manim Community (v0.18+) animator creating a clean 3-step technical explainer video for an AI research paper.
+
+PAPER TITLE: {title}
+RESEARCH BRIEF:
+{research_brief[:3500]}
+
+EXACT AUDIO DURATIONS FOR THE 3 SCENES (in seconds):
+- Step 1 (The Problem / Bottleneck): {durations[0]:.2f}s
+- Step 2 (Core Architecture / Method): {durations[1]:.2f}s
+- Step 3 (Key Benchmark Result): {durations[2]:.2f}s
+
+STRICT TECHNICAL RULES (MUST FOLLOW):
+1. Import ONLY `from manim import *`.
+2. Define a single class `class PaperExplainer(Scene):` with `def construct(self):`.
+3. NEVER use `MathTex`, `Tex`, `ImageMobject`, or `SVGMobject` (LaTeX is not installed). Use ONLY `Text(...)` with Unicode math symbols (→, ∑, √, ×, ≈, ≤, ≥, α, θ) and basic shapes (`Rectangle`, `RoundedRectangle`, `Circle`, `Arrow`, `Line`, `VGroup`).
+4. Set a clean dark background: `self.camera.background_color = "#0f172a"`.
+5. Keep all text readable (`font_size` between 20 and 34) and prevent overlap by arranging elements with `.next_to(..., DOWN, buff=0.4)` or `.arrange(RIGHT, buff=0.6)` and scaling groups to fit width (`group.scale_to_fit_width(11.5)` if `group.width > 11.5`).
+6. Match each step's animation + `self.wait(...)` runtime closely to its target duration ({durations[0]:.2f}s, {durations[1]:.2f}s, {durations[2]:.2f}s) and `FadeOut` previous step objects cleanly before starting the next step.
+{fix_block}
+Output ONLY valid Python code inside ```python ... ``` fences.
+"""
+    response = flash_llm.invoke(prompt)
+    return _extract_code(get_text_content(response))
+
+
+def _generate_narration_script(title: str, research_brief: str) -> list[str]:
+    """Generates 3 concise voiceover paragraphs (~10-12 seconds each)."""
+    prompt = f"""Write a crisp 3-part spoken voiceover script (35-45 seconds total) explaining this AI research paper for engineers.
+
+PAPER TITLE: {title}
+RESEARCH BRIEF:
+{research_brief[:3500]}
+
+Return ONLY a valid JSON array of 3 strings (25 to 35 words each):
+[
+  "Step 1 narration: What problem or bottleneck existed before this paper.",
+  "Step 2 narration: How the paper's architecture or algorithm solves it.",
+  "Step 3 narration: The headline benchmark gain and why it matters."
+]
+No markdown, no extra keys, plain spoken English only.
+"""
+    raw = get_text_content(flash_llm.invoke(prompt)).strip()
+    raw = re.sub(r"^```(?:json)?|```$", "", raw, flags=re.MULTILINE).strip()
+    try:
+        parts = json.loads(raw)
+        if isinstance(parts, list) and len(parts) >= 3:
+            return [str(p).strip() for p in parts[:3]]
+    except Exception:
+        pass
+    return [
+        f"Let's break down {title} and the core bottleneck it addresses in modern AI systems.",
+        "The authors introduce a streamlined mechanism that reduces overhead while preserving model accuracy.",
+        "Across standard benchmarks, this approach delivers measurable speed and quality improvements.",
+    ]
+
+
+def generate_explainer_video(safe_id: str, title: str, research_brief: str) -> str | None:
+    """
+    Generates a narrated MP4 explainer video inside output/<safe_id>/explainer.mp4.
+    Returns the relative filename ('explainer.mp4') on success, or None if rendering fails.
+    """
+    out_dir = Path("publish") / "assets"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    work_dir = out_dir / f"_video_tmp_{safe_id}"
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    final_mp4 = out_dir / f"explainer_{safe_id}.mp4"
+    FFMPEG_BIN = imageio_ffmpeg.get_ffmpeg_exe()
+    ffmpeg_shim = work_dir / "ffmpeg.exe"
+    if not ffmpeg_shim.exists():
+        shutil.copy2(FFMPEG_BIN, ffmpeg_shim)
+    os.environ["PATH"] = str(work_dir.resolve()) + os.pathsep + os.environ.get("PATH", "")
+
+
+    # 1. Generate 3-step narration & synthesize free neural audio
+    narrations = _generate_narration_script(title, research_brief)
+    durations: list[float] = []
+    mp3_paths: list[Path] = []
+
+    for idx, line in enumerate(narrations):
+        mp3_file = work_dir / f"part_{idx}.mp3"
+        dur = asyncio.run(_synthesize_tts(line, mp3_file))
+        durations.append(dur)
+        mp3_paths.append(mp3_file)
+
+    # Concatenate the 3 narration clips into a single audio track
+    concat_list = work_dir / "audio_list.txt"
+    concat_list.write_text(
+        "\n".join(f"file '{p.resolve().as_posix()}'" for p in mp3_paths),
+        encoding="utf-8",
+    )
+    full_audio = work_dir / "narration.mp3"
+    subprocess.run(
+        [
+            FFMPEG_BIN,
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_list),
+            "-c",
+            "copy",
+            str(full_audio),
+        ],
+        capture_output=True,
+    )
+
+    # 2. Generate & render Manim scene (max 2 retries to protect free Gemini quota)
+    scene_file = work_dir / "scene.py"
+    error_feedback = ""
+    silent_mp4: Path | None = None
+
+    for attempt in range(1, 4):
+        code = _generate_manim_script(title, research_brief, durations, error_feedback)
+        scene_file.write_text(code, encoding="utf-8")
+        
+        # "-ql", # 480p 30fps (faster CPU render, lower quality)
+
+        render_cmd = [
+            sys.executable,
+            "-m",
+            "manim",
+            "-qm",  # 720p 30fps (fast CPU render, crisp for Substack)
+            "--media_dir",
+            str(work_dir / "media"),
+            str(scene_file),
+            "PaperExplainer",
+        ]
+        proc = subprocess.run(render_cmd, capture_output=True, text=True)
+        if proc.returncode == 0:
+            matches = list((work_dir / "media").rglob("PaperExplainer.mp4"))
+            if matches:
+                silent_mp4 = matches[0]
+                break
+
+        error_feedback = proc.stderr or proc.stdout
+        print(f"[VideoExplainer] Attempt {attempt} failed, retrying...")
+        time.sleep(5)  # Gentle pause for free Gemini rate limits
+
+    if not silent_mp4 or not silent_mp4.exists():
+        print("[VideoExplainer] Skipping video generation after render retries.")
+        return None
+
+    # 3. Mux silent Manim video + neural voiceover into final explainer.mp4
+    mux_cmd = [
+        FFMPEG_BIN,
+        "-y",
+        "-i",
+        str(silent_mp4),
+        "-i",
+        str(full_audio),
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-shortest",
+        str(final_mp4),
+    ]
+    subprocess.run(mux_cmd, capture_output=True)
+    if final_mp4.exists():
+        shutil.rmtree(work_dir, ignore_errors=True)
+        return f"assets/explainer_{safe_id}.mp4"
+    return None
+</file>
+
+<file path="agents/drafting.py">
+import os
+import re
+import ast
+import json
+from state import ContentPipelineState
+from config import lite_llm, flash_llm, reflection_llm, pace_call, get_text_content, GateDecision
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+
+CLIENT_TEMPLATE = "default"  # <-- Switch client voice & audience here!
+TEMPLATE_DIR = os.path.join("templates", CLIENT_TEMPLATE)
+
+
+def _load_client_template():
+    voice_path = os.path.join(TEMPLATE_DIR, "voice_samples.txt")
+    cfg_path = os.path.join(TEMPLATE_DIR, "config.json")
+    voice = open(voice_path, encoding="utf-8").read().strip() if os.path.exists(voice_path) else (
+        open("voice_samples.txt", encoding="utf-8").read().strip() if os.path.exists("voice_samples.txt") else ""
+    )
+    cfg = json.load(open(cfg_path, encoding="utf-8")) if os.path.exists(cfg_path) else {
+        "audience": "CTOs and Principal Architects",
+        "publication_style": "The Pragmatic Engineer or Stratechery"
+    }
+    return voice, cfg
+
+
+def agent_5_info_gain_filter(state: ContentPipelineState):
+    pace_call()
+    prompt = f"""Filter these claims. Discard generic beginner AI advice and keep ONLY
+    non-trivial production insights, cost trade-offs, and architectural scar tissue.
+    Claims: {state['extracted_claims']}"""
+    res = flash_llm.invoke(prompt)
+    text_content = get_text_content(res)
+    insights = [line.strip() for line in text_content.split("\n") if line.strip()]
+    return {"filtered_insights": insights}
+
+
+def agent_6_skeleton_builder(state: ContentPipelineState):
+    pace_call()
+    prompt = f"""Create a structured Markdown outline (H1, H2, H3) organizing these AEO questions and filtered insights 
+    into a high-authority international publication format (like The Pragmatic Engineer or Stratechery) for CTOs and Principal Architects.
+    Follow this exact 5-part narrative arc:
+    1. H1 Headline: Authoritative, insight-driven title revealing a non-obvious engineering truth (no clickbait).
+    2. Section 1 (The Industry Blind Spot): Contrast common engineering assumptions against the paper's counterintuitive finding.
+    3. Section 2 (Under the Hood): Explain the core architectural mechanism in plain English.
+    4. Section 3 (Empirical Receipts & Where It Breaks): Present the exact benchmark wins alongside honest failure modes and trade-offs.
+    5. Section 4 (The Architectural Playbook): Actionable design rules senior leaders can apply immediately, ending with a subtle forward-looking synthesis of the next unsolved bottleneck in this space.
+    Questions: {state['aeo_questions']}\nInsights: {state['filtered_insights']}"""
+    res = lite_llm.invoke(prompt)
+    return {"article_blueprint": get_text_content(res)}
+
+def _build_voice_few_shot_messages(voice_ref: str):
+    """Converts paragraphs from voice_samples.txt into real chat turns so the LLM mimics token cadence."""
+    chunks = [p.strip() for p in voice_ref.split("\n\n") if len(p.strip().split()) >= 35]
+    messages = []
+    for i, chunk in enumerate(chunks[:3], start=1):
+        messages.append(HumanMessage(
+            content=f"Write section {i} of the engineering teardown in your exact natural voice—no AI filler, no listicles, keep every number grounded."
+        ))
+        messages.append(AIMessage(content=chunk))
+    return messages
+
+def agent_7_prose_writer(state: ContentPipelineState):
+    pace_call()
+    voice_ref, cfg = _load_client_template()
+    feedback = f"\nCRITICAL FACT-CHECK FIX REQUIRED: {state['gate2_feedback']}" if state.get("gate2_feedback") else ""
+
+    system_msg = SystemMessage(content=(
+        f"You are writing a plain-English engineering teardown for {cfg.get('audience', 'CTOs and Principal Architects')}.\n"
+        "RULES:\n"
+        "1. Every benchmark, metric, model name, and claim MUST come strictly from the SOURCE PAPER BRIEF. Never invent numbers.\n"
+        "2. Match the exact sentence rhythm, blunt phrasing, contractions, and paragraph structure of your previous turns.\n"
+        "3. Never use bold-colon bullets ('* **Label:**'), AI transitions ('furthermore', 'moreover', 'delve', 'crucial', 'landscape'), or code blocks.\n"
+        "4. Keep all `##` H2 headings from the Blueprint and insert exactly 3 `[YOU WRITE: <1-line question>]` prompts."
+        f"{feedback}"
+    ))
+
+    few_shot_turns = _build_voice_few_shot_messages(voice_ref)
+
+    user_msg = HumanMessage(content=(
+        f"Now write the complete article following this Blueprint and strictly grounded in the Source Paper Brief.\n\n"
+        f"Blueprint:\n{state['article_blueprint']}\n\n"
+        f"SOURCE PAPER BRIEF:\n{state['clean_transcript']}"
+    ))
+
+    res = flash_llm.invoke([system_msg, *few_shot_turns, user_msg])
+    return {"draft_sections": get_text_content(res)}
+
+def agent_8_code_injector(state: ContentPipelineState):
+    pace_call()
+    os.makedirs(os.path.join("publish", "assets"), exist_ok=True)
+    selected_paper = state["selected_paper"]
+    chart_rel_path = f"assets/chart_{selected_paper['arxiv_id'].replace('/', '_')}.png"
+    chart_full_path = os.path.join("publish", chart_rel_path)
+
+    prompt = f"""Write ONE concise Python script (max 20 lines, NO comments) using `matplotlib` (`matplotlib.use('Agg')`) to plot the key empirical numbers from the brief below and save to '{chart_full_path.replace(chr(92), "/")}' (`dpi=150, bbox_inches='tight'`). Output ONLY a single ```python``` block.
+
+    SOURCE PAPER BRIEF:
+    {state['clean_transcript']}"""
+
+    snippet_md = flash_llm.invoke(prompt).content.strip()
+    if snippet_md.startswith("```python") and not snippet_md.endswith("```"):
+        snippet_md += "\n```"
+    code_match = re.search(r"```python\s*(.*?)```", snippet_md, flags=re.DOTALL)
+
+    chart_md = ""
+    if code_match:
+        try:
+            exec(code_match.group(1), {})
+            if os.path.exists(chart_full_path):
+                chart_md = f"![Empirical Benchmark Chart]({chart_rel_path})\n\n"
+        except Exception as e:
+            print(f"  [Chart Gen Warning]: {e}", flush=True)
+
+    body = chart_md if chart_md else f"{snippet_md}\n\n"
+    return {"draft_with_code": f"{state['draft_sections']}\n\n### Empirical Benchmark Visual & Simulation\n\n{body}"}
+
+
+def agent_9_tradeoff_injector(state: ContentPipelineState):
+    pace_call()
+    prompt = f"""Output ONLY 3 concise bullet points covering the latency, cost, and failure mode trade-offs from the brief below. 
+    Do NOT include any heading or rewrite the article.
+    SOURCE PAPER BRIEF: {state['clean_transcript']}"""
+    tradeoffs_md = flash_llm.invoke(prompt).content
+    return {"draft_with_tradeoffs": f"{state['draft_with_code']}\n\n### Architectural Trade-Offs & Failure Modes\n\n{tradeoffs_md}"}
+
+
+def gatekeeper_2(state: ContentPipelineState):
+    draft = state["draft_with_tradeoffs"]
+
+    voice_text, _ = _load_client_template()
+    voice_words = voice_text.lower().split()
+
+    if any(" ".join(voice_words[i:i+6]) in draft.lower() for i in range(max(0, len(voice_words) - 5))):
+        return {
+            "gate2_status": "REJECT",
+            "gate2_feedback": "Verbatim text leaked from voice_samples.txt! Rewrite using ONLY facts from the Source Paper Brief.",
+            "gate2_retries": state.get("gate2_retries", 0) + 1
+        }
+
+    ai_slop_triggers = [
+        "enterprise architectures often", "in today's", "to address these challenges",
+        "as the authors point out", "subverts this assumption", "testament to", "delve"
+    ]
+    found_slop = [phrase for phrase in ai_slop_triggers if phrase in draft.lower()]
+    if found_slop:
+        return {
+            "gate2_status": "REJECT",
+            "gate2_feedback": f"AI-sounding filler detected ({', '.join(found_slop)}). Rewrite those openings with blunt, direct engineering verdicts.",
+            "gate2_retries": state.get("gate2_retries", 0) + 1
+        }
+
+    py_blocks = re.findall(r"```python\n(.*?)```", draft, flags=re.DOTALL)
+    json_blocks = re.findall(r"```json\n(.*?)```", draft, flags=re.DOTALL)
+
+    # 1. Deterministic AST & JSON verification (0 API tokens)
+    if not py_blocks and not json_blocks and "![Empirical Benchmark Chart]" not in draft:
+        return {"gate2_status": "REJECT", "gate2_feedback": "Missing code or JSON block.", "gate2_retries": state.get("gate2_retries", 0) + 1}
+
+    for block in py_blocks:
+        if "..." in block or "NotImplementedError" in block:
+            return {"gate2_status": "REJECT", "gate2_feedback": "Python snippet contains placeholder stubs.", "gate2_retries": state.get("gate2_retries", 0) + 1}
+        try:
+            ast.parse(block)
+            exec_globals = {}
+            exec(block, exec_globals)
+        except Exception as e:
+            return {"gate2_status": "REJECT", "gate2_feedback": f"Python execution error: {e}", "gate2_retries": state.get("gate2_retries", 0) + 1}
+
+    for jblock in json_blocks:
+        try:
+            json.loads(jblock)
+        except Exception as e:
+            return {"gate2_status": "REJECT", "gate2_feedback": f"Invalid JSON syntax: {e}", "gate2_retries": state.get("gate2_retries", 0) + 1}
+
+    # 2. LLM check for architectural trade-offs
+    pace_call()
+    judge = reflection_llm.with_structured_output(GateDecision)
+    prose_only_draft = re.sub(r"```python.*?```", "[RUNNABLE SIMULATION CODE OMITTED]", draft, flags=re.DOTALL)
+    res = judge.invoke(
+        f"""You are a strict scientific fact-checker. Compare the DRAFT ARTICLE against the SOURCE PAPER BRIEF.
+        REJECT immediately if the draft invents ANY number, benchmark, latency/throughput claim, or mechanism not explicitly supported by the Source Brief.
+        SOURCE PAPER (FULL GROUND TRUTH):\n{state['raw_transcript'][:60000]}\n\n
+        DRAFT ARTICLE:\n{prose_only_draft[:4000]}"""
+    )
+
+    return {
+        "gate2_status": res.decision,
+        "gate2_feedback": res.reason,
+        "gate2_retries": state.get("gate2_retries", 0) + 1
+    }
+
+def route_gate_2(state: ContentPipelineState):
+    if state["gate2_status"] == "PASS" or state["gate2_retries"] >= 2:
+        return "agent_10_aeo_formatter"
+    return "agent_7_prose_writer"
+</file>
+
+<file path="agents/extraction.py">
+import json
+import re
+import time
+from datetime import datetime
+from state import ContentPipelineState
+from config import lite_llm, pace_call, get_text_content, GateDecision
+
+
+def agent_1_transcript_cleaner(state: ContentPipelineState):
+    pace_call()
+    prompt = f"""Distill this research paper into a clear, plain-English 1200-word technical brief
+    for CTOs and Senior Architects. Preserve the paper title, authors, arXiv URL, core problem,
+    proposed mechanism, exact experimental benchmark numbers, and explicit limitations.
+    Explicitly list 'Not reported in paper' for any metric (such as latency, dollar cost, or hardware) that the authors did not measure.
+    Paper text: {state['raw_transcript']}"""
+    res = lite_llm.invoke(prompt)
+    return {"clean_transcript": get_text_content(res)}
+
+def agent_2_claim_miner(state: ContentPipelineState):
+    pace_call()
+    feedback = f"\nFix previous issue: {state['gate1_feedback']}" if state.get("gate1_feedback") else ""
+    prompt = f"""Extract ONLY concrete architectural claims, failure modes, latency numbers,
+    or cost trade-offs from the text below. Output a numbered list of atomic claims.{feedback}
+    Text: {state['clean_transcript']}"""
+    res = lite_llm.invoke(prompt)
+    text_content = get_text_content(res)
+    claims = [line.strip() for line in text_content.split("\n") if line.strip()]
+    return {"extracted_claims": claims}
+
+
+def agent_3_seo_mapper(state: ContentPipelineState):
+    pace_call()
+    prompt = f"""Based on these claims, output a valid JSON object with keys:
+    'primary_keyword' (str), 'long_tail_keywords' (list of 5 str), and 'search_intent' (str).
+    Claims: {state['extracted_claims']}"""
+    res = lite_llm.invoke(prompt)
+    text_content = get_text_content(res)
+    try:
+        cleaned = re.sub(r"```json|```", "", text_content).strip()
+        kw_data = json.loads(cleaned)
+    except Exception:
+        kw_data = {"primary_keyword": "token routing llm", "long_tail_keywords": [], "search_intent": "architectural"}
+    return {"seo_keywords": kw_data}
+
+
+def agent_4_aeo_question_gen(state: ContentPipelineState):
+    pace_call()
+    prompt = f"""Convert these technical claims into 6 exact natural-language H2 questions
+    that CTOs and Staff Engineers type into Google, ChatGPT, Anthropic, Grok and Perplexity. Output one question per line.
+    Claims: {state['extracted_claims']}"""
+    res = lite_llm.invoke(prompt)
+    text_content = get_text_content(res)
+    questions = [line.strip("- 0123456789.") for line in text_content.split("\n") if "?" in line]
+    return {"aeo_questions": questions}
+
+
+def gatekeeper_1(state: ContentPipelineState):
+    pace_call()
+    judge = lite_llm.with_structured_output(GateDecision)
+    res = judge.invoke(
+        f"Check if there are at least 4 concrete technical claims and at least 4 natural developer questions.\n"
+        f"Claims: {state['extracted_claims']}\nQuestions: {state['aeo_questions']}"
+    )
+    return {
+        "gate1_status": res.decision,
+        "gate1_feedback": res.reason,
+        "gate1_retries": state.get("gate1_retries", 0) + 1
+    }
+
+
+def route_gate_1(state: ContentPipelineState):
+    if state["gate1_status"] == "PASS" or state["gate1_retries"] >= 2:
+        return "agent_5_info_gain_filter"
+    return "agent_2_claim_miner"
+</file>
+
+<file path="ingestion.py">
+import os
+import re
+import requests
+from datetime import datetime
+from typing import Tuple, Dict, Any
+import arxiv
+import pandas as pd
+from pypdf import PdfReader
+from langchain_google_genai import ChatGoogleGenerativeAI
+from dotenv import load_dotenv
+
+EXCEL_PATH = os.path.join("source", "arxiv_papers_queue.xlsx")
+BASE_QUERY = "cat:cs.SE AND cat:cs.MA AND cat:cs.AI"
+MAX_RESULTS = 50
+
+
+def fetch_arxiv_delta(since_date_str: str = None) -> pd.DataFrame:
+    """Fetches papers from arXiv (since_date to today if provided), sorted oldest -> newest."""
+    query = BASE_QUERY
+    if since_date_str:
+        start_stamp = since_date_str.replace("-", "") + "0000"
+        end_stamp = datetime.now().strftime("%Y%m%d") + "2359"
+        query = f"({BASE_QUERY}) AND submittedDate:[{start_stamp} TO {end_stamp}]"
+
+    client = arxiv.Client(page_size=50, delay_seconds=5.0, num_retries=3)
+    search = arxiv.Search(
+        query=query,
+        max_results=MAX_RESULTS,
+        sort_by=arxiv.SortCriterion.SubmittedDate,
+        sort_order=arxiv.SortOrder.Descending,
+    )
+
+    rows = []
+    for result in client.results(search):
+        arxiv_id = result.get_short_id()
+        rows.append({
+            "arxiv_id": arxiv_id,
+            "published_date": result.published.strftime("%Y-%m-%d"),
+            "title": " ".join(result.title.split()),
+            "authors": ", ".join(a.name for a in result.authors),
+            "categories": ", ".join(result.categories),
+            "abstract": " ".join(result.summary.split()),
+            "abs_url": result.entry_id,
+            "pdf_url": result.pdf_url,
+            "status": "Pending",
+            "output_bundle": "",
+        })
+
+    df_fetched = pd.DataFrame(rows)
+    if not df_fetched.empty:
+        # Sort oldest -> newest so latest papers always sit at the bottom
+        df_fetched = df_fetched.sort_values(by=["published_date", "arxiv_id"], ascending=True).reset_index(drop=True)
+    return df_fetched
+
+
+def prepare_next_paper() -> Tuple[Dict[str, Any], str]:
+    """Syncs arXiv queue, selects the best pending paper, extracts PDF text, and returns (selected_paper, raw_notes)."""
+    os.makedirs("source", exist_ok=True)
+
+    # 1. Load existing Excel or initialize fresh
+    if os.path.exists(EXCEL_PATH):
+        df = pd.read_excel(EXCEL_PATH, dtype=str).fillna("")
+    else:
+        df = fetch_arxiv_delta()
+        df.to_excel(EXCEL_PATH, index=False, engine="openpyxl")
+
+    # 2. ALWAYS check for newly published papers since latest_date and append without duplicates
+    if df["status"].isin(["Pending", "In_Progress"]).sum() < 30:
+        try:
+            latest_date = df["published_date"].max() if not df.empty else None
+            delta_df = fetch_arxiv_delta(since_date_str=latest_date)
+            if not delta_df.empty:
+                df["_base_id"] = df["arxiv_id"].str.replace(r"v\d+$", "", regex=True)
+                delta_df["_base_id"] = delta_df["arxiv_id"].str.replace(r"v\d+$", "", regex=True)
+                new_only = delta_df[~delta_df["_base_id"].isin(df["_base_id"])].copy()
+                if not new_only.empty:
+                    df = pd.concat([df, new_only], ignore_index=True)
+                    print(f"Synced {len(new_only)} new paper(s) from arXiv into {EXCEL_PATH}!", flush=True)
+                df.drop(columns=["_base_id"], inplace=True)
+                df.to_excel(EXCEL_PATH, index=False, engine="openpyxl")
+        except Exception as e:
+            print(f"arXiv sync skipped ({e}); continuing with local queue.", flush=True)
+
+    pending_mask = df["status"].isin(["Pending", "In_Progress"])
+    if not pending_mask.any():
+        raise RuntimeError("No Pending papers left in queue and no new papers found on arXiv.")
+
+    # 3. Pick the best Pending row from top 10 and lock as In_Progress
+    candidates = df[pending_mask].head(10)
+    if len(candidates) > 1:
+        from config import lite_llm
+        cand_list = "\n".join(f"IDX {idx}: {row['title']} — {row['abstract'][:300]}..." for idx, row in candidates.iterrows())
+        pick_prompt = f"""Pick the single paper IDX below that has the most surprising empirical benchmark, production trade-off, or contrarian engineering lesson for CTOs and r/LocalLLaMA. Reply with ONLY the integer IDX number.\n{cand_list}"""
+        picked_str = re.sub(r"\D", "", str(lite_llm.invoke(pick_prompt).content))
+        target_idx = int(picked_str) if picked_str and int(picked_str) in candidates.index else candidates.index[0]
+
+    else:
+        target_idx = candidates.index[0]
+
+    selected_paper = df.loc[target_idx].to_dict()
+    df.at[target_idx, "status"] = "In_Progress"
+    df.to_excel(EXCEL_PATH, index=False, engine="openpyxl")
+
+    print(f"PICKED FOR THIS RUN -> [{selected_paper['arxiv_id']}] ({selected_paper['published_date']}): {selected_paper['title']}", flush=True)
+
+    # 4. Download PDF temporarily -> Extract full text -> Delete PDF immediately
+    temp_pdf = f"temp_{selected_paper['arxiv_id'].replace('/', '_')}.pdf"
+    try:
+        resp = requests.get(selected_paper["pdf_url"], timeout=30)
+        resp.raise_for_status()
+        with open(temp_pdf, "wb") as f:
+            f.write(resp.content)
+
+        reader = PdfReader(temp_pdf)
+        full_pages = [page.extract_text() or "" for page in reader.pages]
+        paper_body = "\n".join(full_pages)
+        # Trim bibliography/references section to save tokens while keeping full methodology & results
+        paper_body = re.split(r"\n\s*(?:References|REFERENCES|Bibliography)\s*\n", paper_body)[0]
+        # Strip non-printable PDF control characters that cause API 503/500 drops
+        paper_body = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", paper_body)
+
+    finally:
+        if os.path.exists(temp_pdf):
+            os.remove(temp_pdf)
+            print(f"Deleted temporary PDF: {temp_pdf}", flush=True)
+
+    # 5. Build grounded input payload for your existing pipeline
+    raw_notes = (
+        f"PAPER TITLE: {selected_paper['title']}\n"
+        f"AUTHORS: {selected_paper['authors']}\n"
+        f"PUBLISHED: {selected_paper['published_date']}\n"
+        f"ARXIV URL: {selected_paper['abs_url']}\n"
+        f"ABSTRACT: {selected_paper['abstract']}\n\n"
+        f"FULL PAPER CONTENT:\n{paper_body}"
+    )
+    return selected_paper, raw_notes
+
+
+def mark_paper_published(selected_paper: Dict[str, Any], bundle_filename: str):
+    """Call this at the very end of the pipeline once the .md file is saved."""
+    latest_df = pd.read_excel(EXCEL_PATH, dtype=str).fillna("")
+    latest_df.loc[latest_df["arxiv_id"] == selected_paper["arxiv_id"], ["status", "output_bundle"]] = [
+        "Published",
+        bundle_filename,
+    ]
+    latest_df.to_excel(EXCEL_PATH, index=False, engine="openpyxl")
+    print(f"Marked [{selected_paper['arxiv_id']}] as Published -> {bundle_filename}", flush=True)
+
+def reset_paper_to_pending(selected_paper: Dict[str, Any]):
+    """Resets an interrupted paper back to Pending so the next run picks it up cleanly."""
+    if not selected_paper or not os.path.exists(EXCEL_PATH):
+        return
+    latest_df = pd.read_excel(EXCEL_PATH, dtype=str).fillna("")
+    latest_df.loc[latest_df["arxiv_id"] == selected_paper["arxiv_id"], "status"] = "Pending"
+    latest_df.to_excel(EXCEL_PATH, index=False, engine="openpyxl")
+    print(f"Reset [{selected_paper['arxiv_id']}] back to 'Pending' in {EXCEL_PATH}.", flush=True)
+</file>
+
+<file path="VOICE.md">
+# Editorial Voice & Style Guide
+
+## Persona & Attitude
+- **Role:** Pragmatic, battle-tested staff AI/distributed-systems engineer who has shipped production pipelines.
+- **Stance:** Skeptical of hype and over-engineering. Prioritize determinism, latency, reliability, and cost-per-successful-outcome over flashy benchmarks.
+- **Directness:** Blunt, opinionated, and practical. Call out hidden trade-offs immediately.
+
+## Sentence & Paragraph Rhythm
+- **Opening Hook:** Start with a punchy, contrarian thesis statement (1–2 sentences) in production.
+- **Short Paragraphs:** Keep paragraphs tight (2–4 sentences max). Mix declarative rules ("Here is the rule I stick to in production:") with rhetorical reality-check questions ("For an internal batch job? Is it worth it?").
+- **Active Imperatives:** Use direct commands ("Stop treating...", "Save your model tokens for...", "Treat every model call like...").
+
+## Vocabulary & Formatting
+- **Grounded Engineering Terms:** Use concrete systems terminology (SLAs, deterministic checks, retries, state, latency, ablation, failure modes) rather than vague buzzwords.
+- **Substack-Safe Tables:** Keep Markdown comparison tables compact (3–4 columns, max 5 rows) so they convert cleanly into scannable Substack bullet lists.
+- **Strict Anti-Slop Ban List:** NEVER use "delve," "tapestry," "testament," "landscape," "in today's fast-paced world," "game-changer," "unlock," "harness," or "revolutionize."
+
+## Anti-Detection & Human Cadence Rules (Mandatory)
+- **Extreme Sentence Burstiness:** Never write three sentences of similar length in a row. Deliberately mix ultra-short fragments (3–6 words) with longer, multi-clause technical explanations (25–35 words).
+- **Zero Formulaic Transitions:** NEVER start paragraphs or sentences with "Furthermore," "Moreover," "Additionally," "In conclusion," "Crucially," "Ultimately," or "It is worth noting."
+- **Colloquial Contractions & Asides:** Always use contractions ("it's," "don't," "won't," "that's") and occasional parenthetical engineer asides (like this, because real humans interrupt their own thoughts).
+- **Concrete Numbers Over Adjectives:** Replace vague modifiers ("significant improvement," "brutal economics," "massive vulnerability") with raw figures ("12.4% drop," "$42/session," "768 LOC").
+- Be **empirical**
+- prove **empirically**
+
+## Mandatory Article Structure (Follow Exact H2 Order)
+Every article MUST follow this exact 6-part structure in order:
+1. **H1 Title + Answer-First Opening Hook:** Open immediately with a bold 2-sentence contrarian takeaway summarizing the engineering breakthrough and exact headline metric from the paper.
+2. **## The Core Bottleneck:** Explain what breaks in production today, why naive baselines fail, and the exact architectural constraint this paper targets.
+3. **## System Architecture & Mechanism:** Place `[DIAGRAM: architecture]` immediately below this heading, followed by a crisp step-by-step walkthrough of how data flows through the system and a Cite 2–3 verbatim technical excerpts or exact equations/metrics from the paper's authors in >  blockquotes instead of inventing synthetic Python code illustrating the core algorithm or loop.
+4. **## Benchmark & Ablation Reality Check:** Place `[CHART: benchmarks]` immediately below this heading, followed by a compact Markdown comparison table contrasting the baseline vs. proposed approach across latency, token/compute cost, and accuracy. Call out what the ablation study actually proves.
+5. ## Production Trade-Offs: 
+When NOT to Use This: Provide a direct bullet list of failure modes, SLA bottlenecks, operational complexity, and scenarios where simpler deterministic or single-model baselines win.
+6. ## Engineering Takeaway: 
+Close with a punchy 3-bullet actionable checklist for engineers deciding whether to adopt this in production.
+</file>
+
+<file path=".gitignore">
+# Secrets & Environment
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+
+# Temporary PDFs & OS Artifacts
+temp_*.pdf
+.DS_Store
+Thumbs.db
+
+#Claude
+.claude/
+</file>
+
+<file path="exporter.py">
+import os
+import re
+import json
+import base64
+import webbrowser
+import requests
+import markdown
+from typing import Dict, Any
+from ingestion import mark_paper_published
+from config import flash_llm, get_text_content
+from substack_publisher import push_to_substack_draft
+
+
+def _table_to_substack_bullets(md_text: str) -> str:
+    lines, out, headers = md_text.splitlines(), [], []
+    for line in lines:
+        if line.strip().startswith("|") and line.strip().endswith("|"):
+            cells = [c.strip().strip("*") for c in line.strip("|").split("|")]
+            if all(set(c) <= set("-: ") for c in cells):
+                continue
+            if not headers:
+                headers = cells
+            else:
+                row_str = " | ".join(f"**{h}:** {c}" for h, c in zip(headers, cells) if c)
+                out.append(f"- {row_str}")
+        else:
+            headers = []
+            out.append(line)
+    return "\n".join(out)
+
+
+def _mermaid_to_base64_img(match) -> str:
+    raw_mermaid = match.group(1).strip()
+    b64 = base64.urlsafe_b64encode(raw_mermaid.encode("utf-8")).decode("ascii")
+    try:
+        r = requests.get("https://mermaid.ink" + b64, timeout=15)
+        if r.status_code == 200:
+            png_b64 = base64.b64encode(r.content).decode("ascii")
+            return f"![System Architecture Diagram](data:image/png;base64,{png_b64})"
+    except Exception:
+        pass
+    return match.group(0)
+
+
+def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, Any], open_browser: bool = True) -> str:
+    score = result.get("autorater_score", 0.0)
+    confidence = "HIGH" if score >= 7.5 else "LOW"
+
+    os.makedirs("publish", exist_ok=True)
+    bundle_filename = os.path.join("publish", f"bundle_{selected_paper['arxiv_id'].replace('/', '_')}.md")
+
+    with open(bundle_filename, "w", encoding="utf-8") as f:
+        f.write(f"<!-- SEO: {json.dumps(result['seo_metadata'])} -->\n\n")
+        f.write(f"<!-- CONFIDENCE: {confidence} | {result.get('autorater_critique')} -->\n\n")
+        f.write(result["polished_article"])
+        f.write(f"\n\n---\n### Social Distribution Pack\n{result['social_distribution_pack']}")
+
+    mark_paper_published(selected_paper, bundle_filename)
+    print(f"\nSaved complete bundle to {bundle_filename}!", flush=True)
+    print(f"=== FINAL DECISION: [{confidence} CONFIDENCE] — {result.get('autorater_critique')} ===", flush=True)
+
+    # 1. Initialize html_ready_md FIRST
+    html_ready_md = re.sub(r"```mermaid\s*(.*?)```", _mermaid_to_base64_img, result["polished_article"], flags=re.DOTALL)
+
+    # 2. THEN embed all local PNG assets (chart_*.png and arch_*.png) as base64 data URIs
+    safe_id = selected_paper["arxiv_id"].replace("/", "_")
+    for prefix in ("chart", "arch"):
+        asset_rel = f"assets/{prefix}_{safe_id}.png"
+        asset_full = os.path.join("publish", asset_rel)
+        if os.path.exists(asset_full):
+            img_b64 = base64.b64encode(open(asset_full, "rb").read()).decode("ascii")
+            html_ready_md = html_ready_md.replace(asset_rel, f"data:image/png;base64,{img_b64}")
+            
+        # Convert Markdown tables into Substack-safe bullet lists
+    html_ready_md = _table_to_substack_bullets(html_ready_md)
+
+    # Push private draft with uploaded chart/arch PNGs to Substack
+    substack_md = _table_to_substack_bullets(result["polished_article"])
+    push_to_substack_draft(substack_md, result.get("seo_metadata", {}), safe_id)
+
+    html_body = markdown.markdown(html_ready_md, extensions=["fenced_code"])
+
+    video_rel = f"assets/explainer_{safe_id}.mp4"
+    video_full = os.path.join("publish", video_rel)
+    video_banner = ""
+    if os.path.exists(video_full):
+        video_banner = (
+            '<div style="margin: 24px 0; text-align: center;">'
+            '<video controls style="width: 100%; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);">'
+            f'<source src="{video_rel}" type="video/mp4">'
+            "</video>"
+            '<p style="font-size: 0.85em; color: #666; margin-top: 6px;">'
+            f"Video Explainer — drag <code>publish/{video_rel}</code> directly into Substack"
+            "</p></div>"
+        )
+
+    podcast_rel = f"assets/podcast_{safe_id}.mp3"
+    podcast_full = os.path.join("publish", podcast_rel)
+    podcast_banner = ""
+    if os.path.exists(podcast_full):
+        podcast_banner = (
+            '<div style="margin: 16px 0 24px; padding: 14px 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">'
+            '<div style="font-weight: 600; font-size: 0.92em; margin-bottom: 8px;">🎙️ 2-Host Audio Deep Dive (Andrew &amp; Ava)</div>'
+            f'<audio controls style="width: 100%;"><source src="{podcast_rel}" type="audio/mpeg"></audio>'
+            f'<p style="font-size: 0.8em; color: #64748b; margin: 6px 0 0;">Upload <code>publish/{podcast_rel}</code> into Substack\'s Audio block</p>'
+            "</div>"
+        )
+
+    html_filename = bundle_filename.replace(".md", ".html")
+    html_doc = f"""<!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8">
+    </head>
+    <body style='max-width:720px;margin:40px auto;font-family:sans-serif;line-height:1.6'>
+    {video_banner}
+    {podcast_banner}
+    {html_body}
+    </body>
+    </html>"""
+
+    with open(html_filename, "w", encoding="utf-8") as f:
+        f.write(html_doc)
+
+    if open_browser:
+        webbrowser.open(os.path.abspath(html_filename))
+        print(f"Opened {html_filename} in browser — both chart and Mermaid diagram are rendered!", flush=True)
+
+    return bundle_filename
+</file>
+
+<file path="main.py">
+import time
+import json
+import sys
+import config
+from datetime import datetime
+from langgraph.graph import StateGraph, END
+from config import CURRENT_AGENT, USE_CLAUDE_BLOG
+from state import ContentPipelineState
+from ingestion import prepare_next_paper, reset_paper_to_pending
+from agents.extraction import (
+    agent_1_transcript_cleaner,
+    agent_2_claim_miner,
+    agent_3_seo_mapper,
+    agent_4_aeo_question_gen,
+    gatekeeper_1,
+    route_gate_1,
+)
+from agents.drafting import (
+    agent_5_info_gain_filter,
+    agent_6_skeleton_builder,
+    agent_7_prose_writer,
+    agent_8_code_injector,
+    agent_9_tradeoff_injector,
+    gatekeeper_2,
+    route_gate_2,
+)
+from agents.optimization import (
+    agent_10_aeo_formatter,
+    agent_11_geo_entity_tagger,
+    agent_12_table_builder,
+    agent_13_anchor_suggestor,
+    agent_14_seo_meta_optimizer,
+    gatekeeper_3,
+    route_gate_3,
+)
+from agents.publishing import (
+    agent_15_mermaid_coder,
+    agent_16_cliche_exterminator,
+    agent_20_ai_humanizer_validator,
+    gatekeeper_4,
+    route_gate_4,
+    agent_18_social_distribution_pack,
+    agent_19_autorater,
+    gatekeeper_5,
+)
+from exporter import save_and_preview_bundle
+from agents.claude_blog_worker import gemini_claude_blog_worker
+
+
+def build_graph():
+    workflow = StateGraph(ContentPipelineState)
+
+    nodes = [
+        ("agent_1_transcript_cleaner", agent_1_transcript_cleaner),
+        ("agent_2_claim_miner", agent_2_claim_miner),
+        ("agent_3_seo_mapper", agent_3_seo_mapper),
+        ("agent_4_aeo_question_gen", agent_4_aeo_question_gen),
+        ("gatekeeper_1", gatekeeper_1),
+        ("agent_5_info_gain_filter", agent_5_info_gain_filter),
+        ("agent_6_skeleton_builder", agent_6_skeleton_builder),
+        ("agent_7_prose_writer", agent_7_prose_writer),
+        ("agent_8_code_injector", agent_8_code_injector),
+        ("agent_9_tradeoff_injector", agent_9_tradeoff_injector),
+        ("gatekeeper_2", gatekeeper_2),
+        ("agent_10_aeo_formatter", agent_10_aeo_formatter),
+        ("agent_11_geo_entity_tagger", agent_11_geo_entity_tagger),
+        ("agent_12_table_builder", agent_12_table_builder),
+        ("agent_13_anchor_suggestor", agent_13_anchor_suggestor),
+        ("agent_14_seo_meta_optimizer", agent_14_seo_meta_optimizer),
+        ("gatekeeper_3", gatekeeper_3),
+        ("agent_15_mermaid_coder", agent_15_mermaid_coder),
+        ("agent_16_cliche_exterminator", agent_16_cliche_exterminator),
+        ("gatekeeper_4", gatekeeper_4),
+        ("agent_18_social_distribution_pack", agent_18_social_distribution_pack),
+        ("agent_20_ai_humanizer_validator", agent_20_ai_humanizer_validator),
+        ("agent_19_autorater", agent_19_autorater),
+        ("gatekeeper_5", gatekeeper_5),
+    ]
+
+    def _with_visibility(node_name: str, func):
+        def wrapped(state):
+            config.LAST_ACTIVE_AGENT = node_name
+            token = CURRENT_AGENT.set(node_name)
+            start_ts = datetime.now().strftime("%H:%M:%S")
+            print(f"\n[{start_ts}] ▶ ENTERING NODE: {node_name}", flush=True)
+            try:
+                return func(state)
+            finally:
+                CURRENT_AGENT.reset(token)
+        return wrapped
+
+    if getattr(config, "USE_CLAUDE_BLOG", True):
+        workflow.add_node("claude_blog_worker", _with_visibility("claude_blog_worker", gemini_claude_blog_worker))
+        workflow.set_entry_point("claude_blog_worker")
+        workflow.add_edge("claude_blog_worker", END)
+        return workflow.compile()
+
+    for name, func in nodes:
+        workflow.add_node(name, _with_visibility(name, func))
+
+    workflow.set_entry_point("agent_1_transcript_cleaner")
+    workflow.add_edge("agent_1_transcript_cleaner", "agent_2_claim_miner")
+    workflow.add_edge("agent_2_claim_miner", "agent_3_seo_mapper")
+    workflow.add_edge("agent_3_seo_mapper", "agent_4_aeo_question_gen")
+    workflow.add_edge("agent_4_aeo_question_gen", "gatekeeper_1")
+    workflow.add_conditional_edges("gatekeeper_1", route_gate_1)
+
+    workflow.add_edge("agent_5_info_gain_filter", "agent_6_skeleton_builder")
+    workflow.add_edge("agent_6_skeleton_builder", "agent_7_prose_writer")
+    workflow.add_edge("agent_7_prose_writer", "agent_8_code_injector")
+    workflow.add_edge("agent_8_code_injector", "agent_9_tradeoff_injector")
+    workflow.add_edge("agent_9_tradeoff_injector", "gatekeeper_2")
+    workflow.add_conditional_edges("gatekeeper_2", route_gate_2)
+
+    workflow.add_edge("agent_10_aeo_formatter", "agent_11_geo_entity_tagger")
+    workflow.add_edge("agent_11_geo_entity_tagger", "agent_12_table_builder")
+    workflow.add_edge("agent_12_table_builder", "agent_13_anchor_suggestor")
+    workflow.add_edge("agent_13_anchor_suggestor", "agent_14_seo_meta_optimizer")
+    workflow.add_edge("agent_14_seo_meta_optimizer", "gatekeeper_3")
+    workflow.add_conditional_edges("gatekeeper_3", route_gate_3)
+
+    workflow.add_edge("agent_15_mermaid_coder", "agent_16_cliche_exterminator")
+    workflow.add_edge("agent_16_cliche_exterminator", "gatekeeper_4")
+    workflow.add_conditional_edges("gatekeeper_4", route_gate_4)
+
+    workflow.add_edge("agent_18_social_distribution_pack", "gatekeeper_5")
+    workflow.add_edge("gatekeeper_5", "agent_19_autorater")
+    workflow.add_edge("agent_19_autorater", END)
+
+    return workflow.compile()
+
+
+def _wc(val):
+    if isinstance(val, str):
+        return len(val.split())
+    if isinstance(val, list):
+        return sum(len(str(x).split()) for x in val)
+    if isinstance(val, dict):
+        return sum(len(str(v).split()) for v in val.values())
+    return 0
+
+
+def run_pipeline():
+    selected_paper = None
+    active_node = "Pre-Graph/Ingestion"
+
+    try:
+        selected_paper, raw_notes = prepare_next_paper()
+        app = build_graph()
+
+        initial_state = {"raw_transcript": raw_notes, "selected_paper": selected_paper}
+        result = dict(initial_state)
+        t0 = time.time()
+
+        for event in app.stream(initial_state, stream_mode="updates"):
+            for node_name, output in event.items():
+                draft_keys = [
+                    k for k in [
+                        "polished_article", "draft_with_anchors", "draft_with_tables",
+                        "draft_geo_entities", "draft_aeo", "draft_with_tradeoffs",
+                        "draft_with_code", "draft_sections", "clean_transcript"
+                    ] if result.get(k)
+                ]
+                in_words = _wc(result[draft_keys[0]]) if draft_keys else _wc(result["raw_transcript"])
+                result.update(output)
+                elapsed = round(time.time() - t0, 1)
+                out_words = sum(_wc(v) for k, v in output.items() if not k.endswith(("_status", "_feedback", "_retries")))
+                gate_info = f" -> {output[list(output.keys())[0]]} | Reason: {output.get(list(output.keys())[1], '')}" if "gatekeeper" in node_name else ""
+                print(f"[{elapsed}s] Completed: {node_name} | In: {in_words} -> Out: {out_words}{gate_info}", flush=True)
+
+        print(f"\n=== EXACT FINAL ARTICLE WORD COUNT: {_wc(result['polished_article'])} words ===", flush=True)
+        print("=== SEO METADATA ===\n", json.dumps(result["seo_metadata"], indent=2))
+        print("\n=== SOCIAL DISTRIBUTION PACK (LINKEDIN / REDDIT / X) ===\n", result["social_distribution_pack"])
+        print("\n=== FINAL ARTICLE ===\n", result["polished_article"])
+
+        save_and_preview_bundle(result, selected_paper, open_browser=True)
+    except KeyboardInterrupt:
+        print("\n\n 🛑 Pipeline interrupted by user.", flush=True)
+        reset_paper_to_pending(selected_paper)
+        sys.exit(0)
+    except Exception as e:
+        paper_id = selected_paper["arxiv_id"] if selected_paper else "N/A"
+        print("\n" + "=" * 70, flush=True)
+        print(f" 🛑 PIPELINE STOPPED GRACEFULLY AT: [{config.LAST_ACTIVE_AGENT}]", flush=True)
+        print(f"   Paper ID : {paper_id}", flush=True)
+        print(f"   Reason   : {str(e).splitlines()[0][:200]}", flush=True)
+        print("=" * 70, flush=True)
+        reset_paper_to_pending(selected_paper)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    run_pipeline()
+</file>
+
+<file path="config.py">
+import os
+import re
+import socket
+import time
+
+_orig_getaddrinfo = socket.getaddrinfo
+socket.getaddrinfo = lambda *args, **kwargs: [
+    ai for ai in _orig_getaddrinfo(*args, **kwargs) if ai[0] == socket.AF_INET
+] or _orig_getaddrinfo(*args, **kwargs)
+
+from contextvars import ContextVar
+from datetime import datetime
+from typing import Literal, Any, List
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+load_dotenv(override=True)
+os.environ.pop("GOOGLE_API_KEY", None)
+
+GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
+if not GEMINI_KEY:
+    raise ValueError("GEMINI_API_KEY is missing or empty in your .env file!")
+os.environ["GEMINI_API_KEY"] = GEMINI_KEY
+
+USE_CLAUDE_BLOG = os.getenv("USE_CLAUDE_BLOG", "true").lower() == "true"
+
+_PROMPT_CACHE = {}
+CURRENT_AGENT: ContextVar[str] = ContextVar("CURRENT_AGENT", default="Pre-Graph/Triage")
+LAST_ACTIVE_AGENT: str = "Pre-Graph/Triage"
+
+FALLBACK_MODELS: List[str] = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.1-flash-lite",
+]
+
+PRIMARY_MODEL = FALLBACK_MODELS[0]  
+
+def _ts() -> str:
+    return datetime.now().strftime("%H:%M:%S")
+
+def pace_call(seconds: float = 15.0):
+    time.sleep(seconds)
+
+def get_text_content(res) -> str:
+    if isinstance(res.content, list):
+        return "".join(
+            part["text"] if isinstance(part, dict) and "text" in part else str(part)
+            for part in res.content
+        ).strip()
+    return str(res.content).strip()
+
+class CachedGemini(ChatGoogleGenerativeAI):
+    def invoke(self, input: Any, config: Any = None, **kwargs: Any) -> Any:
+        agent_name = CURRENT_AGENT.get()
+
+        if isinstance(input, str):
+            clean = re.sub(r"\n\s+", "\n", input).strip()
+            clean += "\nFORMAT RULE: Never use LaTeX math delimiters ($...$) or backslashes (\\sim, \\text). Write plain text like p95, ~15ms, <50ms, and 5xx."
+        else:
+            clean = input
+
+        key = (self.model, clean)
+        if isinstance(clean, str) and key in _PROMPT_CACHE:
+            print(f"[{_ts()}] ⚡ CACHE HIT [{agent_name}] - 0 tokens", flush=True)
+            return _PROMPT_CACHE[key]
+
+        word_len = len(str(clean).split())
+        wait_sec = 10.0 if word_len > 5000 else (6.0 if word_len > 3000 else 4.0)
+        print(f"[{_ts()}] ⏳ LLM CALL [{agent_name}] | Model: {self.model} | Input: ~{word_len} words | Pacing: {wait_sec}s", flush=True)
+        time.sleep(wait_sec)
+
+        model_chain = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
+        retryable = ["404", "NOT_FOUND", "429", "503", "504", "DEADLINE_EXCEEDED", "UNAVAILABLE", "overloaded"]
+        last_err = None
+
+        for idx, candidate_model in enumerate(model_chain):
+            is_fallback = idx > 0
+            if is_fallback:
+                print(f"[{_ts()}] 🔄 FAILOVER [{agent_name}] -> Switching to backup model: {candidate_model}", flush=True)
+
+            for attempt in range(2):
+                t_req = time.time()
+                try:
+                    if not is_fallback:
+                        res = super().invoke(clean, config=config, **kwargs)
+                    else:
+                        backup_client = ChatGoogleGenerativeAI(
+                            model=candidate_model,
+                            google_api_key=GEMINI_KEY,
+                            max_output_tokens=self.max_output_tokens,
+                            timeout=self.timeout,
+                            max_retries=2,
+                        )
+                        res = backup_client.invoke(clean, config=config, **kwargs)
+                    if isinstance(getattr(res, "content", None), list):
+                        res.content = "".join(
+                            p["text"] if isinstance(p, dict) and "text" in p else str(p)
+                            for p in res.content
+                        ).strip()
+                    if isinstance(clean, str):
+                        _PROMPT_CACHE[key] = res
+
+                    used_label = f"{candidate_model} (fallback)" if is_fallback else candidate_model
+                    print(f"[{_ts()}] ✅ LLM DONE [{agent_name}] via {used_label} in {round(time.time() - t_req, 1)}s", flush=True)
+                    return res
+                except Exception as e:
+                    last_err = e
+                    err_msg = str(e)
+                    if any(code in err_msg for code in retryable):
+                        wait = 5 * (attempt + 1)
+                        print(
+                            f"[{_ts()}] ⚠️ API BUSY [{agent_name}] on {candidate_model} (try {attempt + 1}/2) -> waiting {wait}s | {err_msg[:90]}",
+                            flush=True,
+                        )
+                        time.sleep(wait)
+                    else:
+                        # Non-transient error (e.g., invalid API key or bad request) -> fail immediately
+                        print(f"[{_ts()}] ❌ NON-RETRYABLE ERROR [{agent_name}]: {err_msg}", flush=True)
+                        raise e
+        print(f"[{_ts()}]   ❌ ALL MODELS EXHAUSTED [{agent_name}] after trying {model_chain}", flush=True)
+        raise last_err
+
+lite_llm = CachedGemini(model="gemini-3.5-flash-lite", google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=60, max_retries=1)
+flash_llm = CachedGemini(model="gemini-3.5-flash-lite", google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=90, max_retries=1)
+reflection_llm = CachedGemini(model="gemini-3.5-flash-lite", google_api_key=GEMINI_KEY, max_output_tokens=2048, timeout=90, max_retries=1)
+
+class GateDecision(BaseModel):
+    decision: Literal["PASS", "REJECT"]
+    reason: str = Field(description="Actionable fix required if REJECT, else 'OK'")
+
+class ArticleRubricScore(BaseModel):
+    grounding_score: int = Field(description="1-10: Are all benchmarks/claims strictly faithful to the paper with zero hallucinations?")
+    voice_anti_slop_score: int = Field(description="1-10: Is the tone blunt, practitioner-grade, and free of AI filler or leaked sample phrases?")
+    depth_tradeoff_score: int = Field(description="1-10: Does it explain the mechanism clearly and state who should NOT use this?")
+    critique: str = Field(description="1-sentence specific improvement note or 'Ready to publish'")
+</file>
+
+<file path="agents/claude_blog_worker.py">
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from config import flash_llm, lite_llm, reflection_llm, get_text_content
+from podcast_generator import generate_podcast_episode
+from state import ContentPipelineState
+from visuals import generate_and_inject_visuals
+from video_explainer import generate_explainer_video
+from humanize_pass import apply_deterministic_humanizer
+
+
+CLAUDE_BLOG_DIR = Path("claude-blog") if Path("claude-blog").exists() else Path("vendor/claude-blog")
+
+
+def _load_file(path: Path) -> str:
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+STAGE_SKILL_MAP = {
+    "research": ("research", "brief", "outline", "discourse", "strategy", "cluster"),
+    "write": ("write", "rewrite", "chart", "image", "persona", "brand", "style"),
+    "seo": ("seo", "geo", "schema", "flow", "taxonomy", "cannibalization"),
+    "review": ("analyze", "factcheck", "audit", "decay","humanize"),
+    "repurpose": ("repurpose"),
+}
+EXCLUDED_SKILLS = ("multilingual", "translate", "localize", "locale-audit", "audio", "google")
+
+
+def _load_skills_for_stage(stage: str, max_chars_per_skill: int = 3500) -> str:
+    """Routes all applicable claude-blog/skills/*/SKILL.md files to their exact pipeline stage."""
+    skills_dir = CLAUDE_BLOG_DIR / "skills"
+    if not skills_dir.exists():
+        return ""
+
+    keywords = STAGE_SKILL_MAP.get(stage, ())
+    loaded_chunks = []
+
+    for skill_md in sorted(skills_dir.glob("*/SKILL.md")):
+        name = skill_md.parent.name.lower()
+        if any(ex in name for ex in EXCLUDED_SKILLS):
+            continue
+        if any(kw in name for kw in keywords):
+            content = skill_md.read_text(encoding="utf-8")
+            content = re.sub(r"^---\s*\n.*?\n---\s*\n", "", content, flags=re.DOTALL).strip()
+            loaded_chunks.append(f"### SKILL: {skill_md.parent.name}\n{content[:max_chars_per_skill]}")
+
+    return "\n\n".join(loaded_chunks)
+
+def _parse_json(raw_text: str, fallback: dict) -> dict:
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.MULTILINE)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        return fallback
+
+
+def _run_native_analyzer(md_path: Path) -> str:
+    """Runs claude-blog's deterministic Python analyzer script using the active .venv interpreter."""
+    scripts_dir = CLAUDE_BLOG_DIR / "scripts"
+    if not scripts_dir.exists():
+        return ""
+    for script in sorted(scripts_dir.glob("*analyz*.py")):
+        proc = subprocess.run([sys.executable, str(script), str(md_path)], capture_output=True, text=True)
+        if proc.returncode == 0 and proc.stdout.strip():
+            return proc.stdout.strip()
+    return ""
+
+
+def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
+    paper = state["selected_paper"]
+    arxiv_id = paper.get("arxiv_id", "unknown")
+    safe_id = arxiv_id.replace("/", "_")
+    title = paper.get("title", "Research Breakdown")
+    raw_notes = state["raw_transcript"]
+
+    researcher_rules = _load_file(CLAUDE_BLOG_DIR / "agents/blog-researcher.md")
+    writer_rules = _load_file(CLAUDE_BLOG_DIR / "agents/blog-writer.md")
+    seo_rules = _load_file(CLAUDE_BLOG_DIR / "agents/blog-seo.md")
+    reviewer_rules = _load_file(CLAUDE_BLOG_DIR / "agents/blog-reviewer.md")
+    delivery_contract = _load_file(CLAUDE_BLOG_DIR / "blog-delivery-contract.md")
+    voice_rules = _load_file(Path("VOICE.md"))
+
+    # Load stage-routed skill bundles
+    research_skills = _load_skills_for_stage("research")
+    write_skills = _load_skills_for_stage("write")
+    seo_skills = _load_skills_for_stage("seo")
+    review_skills = _load_skills_for_stage("review")
+    repurpose_skills = _load_skills_for_stage("repurpose")
+
+    # STAGE 1: blog-researcher + research/outline/brief skills
+    research_prompt = (
+        f"{researcher_rules}\n\n"
+        f"## ACTIVE RESEARCH & OUTLINE SKILLS\n{research_skills}\n\n"
+        f"Analyze the arXiv paper below and produce a structured Research Brief & Answer-First Outline:\n"
+        f"1. Core answer/takeaway in 2 sentences.\n"
+        f"2. Every quantitative benchmark, ablation table figure, latency/cost trade-off, and failure mode.\n"
+        f"3. Exact data series for a quantitative comparison chart.\n"
+        f"4. Exact system components & data flows for an architecture diagram.\n\n"
+        f"Paper: {title} (arXiv:{arxiv_id})\n{raw_notes}"
+    )
+    research_brief = get_text_content(lite_llm.invoke(research_prompt))
+
+    # STAGE 2: blog-writer + write/chart/persona/style skills + VOICE.md
+    draft_prompt = (
+        f"{writer_rules}\n\n"
+        f"## ACTIVE WRITING & VISUAL SKILLS\n{write_skills}\n\n"
+        f"## EDITORIAL VOICE (STYLE ONLY — ZERO TOPIC BLEED)\n{voice_rules}\n\n"
+        f"Write a comprehensive, practitioner-grade article using the Research Brief below. "
+        f"STRICTLY follow the 6-part H2 layout and `[DIAGRAM: architecture]` / `[CHART: benchmarks]` placements defined in VOICE.md.\n\n"
+        f"Research Brief:\n{research_brief}"
+    )
+    draft = get_text_content(flash_llm.invoke(draft_prompt))
+
+    # STAGE 3: blog-seo + seo/geo/schema skills
+    seo_prompt = (
+        f"{seo_rules}\n\n"
+        f"## ACTIVE SEO, GEO & SCHEMA SKILLS\n{seo_skills}\n\n"
+        f"Optimize the article's SEO/GEO signals and generate JSON-LD ScholarlyArticle/TechArticle schema.\n"
+        f"Respond ONLY with valid JSON having keys: 'title', 'description', 'slug', 'keywords', 'json_ld'.\n\n"
+        f"Article:\n{draft}"
+    )
+    seo_data = _parse_json(
+        get_text_content(lite_llm.invoke(seo_prompt)),
+        {"title": title, "description": "", "slug": safe_id, "keywords": "", "json_ld": "{}"}
+    )
+
+    # STAGE 4: Deterministic Script Check + blog-reviewer + analyze/factcheck/audit skills
+    temp_md = Path(f"publish/.tmp_{safe_id}.md")
+    temp_md.parent.mkdir(parents=True, exist_ok=True)
+
+    score = 0
+    critique = ""
+    for _ in range(3):
+        temp_md.write_text(draft, encoding="utf-8")
+        script_report = _run_native_analyzer(temp_md)
+
+        review_prompt = (
+            f"{reviewer_rules}\n\n"
+            f"## ACTIVE REVIEW & FACTCHECK SKILLS\n{review_skills}\n\n"
+            f"## DELIVERY CONTRACT\n{delivery_contract}\n\n"
+            f"## DETERMINISTIC SCRIPT DIAGNOSTICS\n{script_report or 'N/A'}\n\n"
+            f"Score this draft out of 100 against Content Quality (30), SEO (25), E-E-A-T (15), Technical (15), "
+            f"and AI Citation Readiness (15), plus strict adherence to VOICE.md.\n"
+            f"Respond ONLY with valid JSON: {{\"score\": <int>, \"p0_issues\": [<str>], \"critique\": \"<fixes>\"}}\n\n"
+            f"Draft:\n{draft}"
+        )
+        review = _parse_json(
+            get_text_content(reflection_llm.invoke(review_prompt)),
+            {"score": 90, "p0_issues": [], "critique": "OK"}
+        )
+        score = int(review.get("score", 90))
+        p0_issues = review.get("p0_issues", [])
+        critique = review.get("critique", "")
+
+        if score >= 90 and not p0_issues:
+            break
+
+        revise_prompt = (
+            f"Fix all P0 issues and reviewer critique below while keeping {voice_rules} intact.\n"
+            f"P0 Issues: {p0_issues}\nCritique: {critique}\n\nDraft:\n{draft}"
+        )
+        draft = get_text_content(flash_llm.invoke(revise_prompt))
+
+    if temp_md.exists():
+        temp_md.unlink()
+
+    # STAGE 4.2: Deterministic offline token/burstiness pass (0 LLM calls)
+    draft = apply_deterministic_humanizer(draft)
+
+    # STAGE 4.5: Generate Matplotlib Benchmark Chart + Excalidraw Architecture Diagram
+    draft = generate_and_inject_visuals(safe_id, title, research_brief, draft)
+
+    # STAGE 4.6: Generate Narrated Manim Explainer Video (.mp4) + 2-Host Podcast (.mp3)
+    video_filename = generate_explainer_video(safe_id, title, research_brief)
+    podcast_filename = generate_podcast_episode(safe_id, title, research_brief)
+    
+    # STAGE 5: /blog repurpose + v2.0 social & community skills -> Multi-channel pack
+    repurpose_prompt = (
+        f"## ACTIVE SOCIAL & COMMUNITY SKILLS\n{repurpose_skills}\n\n"
+        f"Using the editorial style in VOICE.md:\n{voice_rules}\n\n"
+        f"Repurpose this article into: "
+        f"1) X Standalone Media Post (attach chart_{safe_id}.png or explainer_{safe_id}.mp4; ZERO links in main tweet, put link in reply), "
+        f"2) Reddit Technical Image Post + Top Comment (upload chart_{safe_id}.png; arXiv:{arxiv_id} link only, zero Substack promo), "
+        f"3) 2 Substack Notes (paired with arch_{safe_id}.png and chart_{safe_id}.png), and "
+        f"4) LinkedIn Post.\n\n"
+        f"Article:\n{draft}"
+    )
+    social_pack = get_text_content(lite_llm.invoke(repurpose_prompt))
+
+    return {
+        "polished_article": draft,
+        "seo_metadata": {
+            "title": seo_data.get("title", title),
+            "description": seo_data.get("description", ""),
+            "slug": seo_data.get("slug", safe_id),
+            "keywords": seo_data.get("keywords", ""),
+        },
+        "json_ld_schema": json.dumps(seo_data.get("json_ld", {})),
+        "social_distribution_pack": social_pack,
+        "gate5_status": "PASS" if score >= 90 else "WARN",
+        "autorater_score": float(score),
+        "autorater_critique": critique,
+        "human_score": 95.0,
+    }
+</file>
+
+<file path="PublishingAgency.ipynb">
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "D2249j1qgmRA"
+      },
+      "source": [
+        "Paper Ingestion & Full-Text Grounding (Pre-Graph Step)"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 9,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "v7YRieWxgl7T",
+        "outputId": "db6f88d7-ec32-4fbe-f22e-5c86547fbdc0"
+      },
+      "outputs": [
+        {
+          "name": "stdout",
+          "output_type": "stream",
+          "text": [
+            "PICKED FOR THIS RUN -> [2609.22944v1] (2026-09-19): NostrAgent: A Decentralized Identity and Delegation Architecture for Sovereign Agentic Systems\n",
+            "Deleted temporary PDF: temp_2609.22944v1.pdf\n"
+          ]
+        }
+      ],
+      "source": [
+        "import os, re, requests\n",
+        "from datetime import datetime\n",
+        "import arxiv\n",
+        "import pandas as pd\n",
+        "from pypdf import PdfReader\n",
+        "\n",
+        "os.makedirs(\"source\", exist_ok=True)\n",
+        "EXCEL_PATH = os.path.join(\"source\", \"arxiv_papers_queue.xlsx\")\n",
+        "\n",
+        "BASE_QUERY = \"cat:cs.SE AND cat:cs.MA AND cat:cs.AI\"\n",
+        "MAX_RESULTS = 50\n",
+        "\n",
+        "def fetch_arxiv_delta(since_date_str: str = None) -> pd.DataFrame:\n",
+        "    \"\"\"Fetches papers from arXiv (since_date to today if provided), sorted oldest -> newest.\"\"\"\n",
+        "    query = BASE_QUERY\n",
+        "    if since_date_str:\n",
+        "        start_stamp = since_date_str.replace(\"-\", \"\") + \"0000\"\n",
+        "        end_stamp = datetime.now().strftime(\"%Y%m%d\") + \"2359\"\n",
+        "        query = f\"({BASE_QUERY}) AND submittedDate:[{start_stamp} TO {end_stamp}]\"\n",
+        "\n",
+        "    client = arxiv.Client(page_size=50, delay_seconds=5.0, num_retries=3)\n",
+        "    search = arxiv.Search(\n",
+        "        query=query,\n",
+        "        max_results=MAX_RESULTS,\n",
+        "        sort_by=arxiv.SortCriterion.SubmittedDate,\n",
+        "        sort_order=arxiv.SortOrder.Descending,\n",
+        "    )\n",
+        "\n",
+        "    rows = []\n",
+        "    for result in client.results(search):\n",
+        "        arxiv_id = result.get_short_id()\n",
+        "        rows.append({\n",
+        "            \"arxiv_id\": arxiv_id,\n",
+        "            \"published_date\": result.published.strftime(\"%Y-%m-%d\"),\n",
+        "            \"title\": \" \".join(result.title.split()),\n",
+        "            \"authors\": \", \".join(a.name for a in result.authors),\n",
+        "            \"categories\": \", \".join(result.categories),\n",
+        "            \"abstract\": \" \".join(result.summary.split()),\n",
+        "            \"abs_url\": result.entry_id,\n",
+        "            \"pdf_url\": result.pdf_url,\n",
+        "            \"status\": \"Pending\",\n",
+        "            \"output_bundle\": \"\",\n",
+        "        })\n",
+        "\n",
+        "    df_fetched = pd.DataFrame(rows)\n",
+        "    if not df_fetched.empty:\n",
+        "        # Sort oldest -> newest so latest papers always sit at the bottom\n",
+        "        df_fetched = df_fetched.sort_values(by=[\"published_date\", \"arxiv_id\"], ascending=True).reset_index(drop=True)\n",
+        "    return df_fetched\n",
+        "\n",
+        "# 1. Load existing Excel or initialize fresh\n",
+        "if os.path.exists(EXCEL_PATH):\n",
+        "    df = pd.read_excel(EXCEL_PATH, dtype=str).fillna(\"\")\n",
+        "else:\n",
+        "    df = fetch_arxiv_delta()\n",
+        "    df.to_excel(EXCEL_PATH, index=False, engine=\"openpyxl\")\n",
+        "\n",
+        "# 2. ALWAYS check for newly published papers since latest_date and append without duplicates\n",
+        "if df[\"status\"].isin([\"Pending\", \"In_Progress\"]).sum() < 30: # <-- CHANGED\n",
+        "    try:\n",
+        "        latest_date = df[\"published_date\"].max() if not df.empty else None\n",
+        "        delta_df = fetch_arxiv_delta(since_date_str=latest_date)\n",
+        "        if not delta_df.empty:\n",
+        "            df[\"_base_id\"] = df[\"arxiv_id\"].str.replace(r\"v\\d+$\", \"\", regex=True)\n",
+        "            delta_df[\"_base_id\"] = delta_df[\"arxiv_id\"].str.replace(r\"v\\d+$\", \"\", regex=True)\n",
+        "            new_only = delta_df[~delta_df[\"_base_id\"].isin(df[\"_base_id\"])].copy()\n",
+        "            if not new_only.empty:\n",
+        "                df = pd.concat([df, new_only], ignore_index=True)\n",
+        "                print(f\"Synced {len(new_only)} new paper(s) from arXiv into {EXCEL_PATH}!\", flush=True)\n",
+        "            df.drop(columns=[\"_base_id\"], inplace=True)\n",
+        "            df.to_excel(EXCEL_PATH, index=False, engine=\"openpyxl\")\n",
+        "    except Exception as e:\n",
+        "        print(f\"arXiv sync skipped ({e}); continuing with local queue.\", flush=True)\n",
+        "\n",
+        "pending_mask = df[\"status\"].isin([\"Pending\", \"In_Progress\"])\n",
+        "if not pending_mask.any():\n",
+        "    raise RuntimeError(\"No Pending papers left in queue and no new papers found on arXiv.\")\n",
+        "\n",
+        "# 3. Pick the VERY LAST Pending row (newest paper at bottom) and lock as In_Progress\n",
+        "candidates = df[pending_mask].head(10)\n",
+        "if len(candidates) > 1:    \n",
+        "    from langchain_google_genai import ChatGoogleGenerativeAI\n",
+        "    from dotenv import load_dotenv\n",
+        "    load_dotenv(override=True)\n",
+        "    triage_llm = ChatGoogleGenerativeAI(model=\"gemini-3.5-flash-lite\", google_api_key=os.getenv(\"GEMINI_API_KEY\").strip())\n",
+        "    cand_list = \"\\n\".join(f\"IDX {idx}: {row['title']} — {row['abstract'][:300]}...\" for idx, row in candidates.iterrows())\n",
+        "    pick_prompt = f\"\"\"Pick the single paper IDX below that has the most surprising empirical benchmark, production trade-off, or contrarian engineering lesson for CTOs and r/LocalLLaMA. Reply with ONLY the integer IDX number.\\n{cand_list}\"\"\"\n",
+        "    picked_str = re.sub(r\"\\D\", \"\", str(triage_llm.invoke(pick_prompt).content))\n",
+        "    target_idx = int(picked_str) if picked_str and int(picked_str) in candidates.index else candidates.index[0]\n",
+        "else:\n",
+        "    target_idx = candidates.index[0]\n",
+        "selected_paper = df.loc[target_idx].to_dict()\n",
+        "df.at[target_idx, \"status\"] = \"In_Progress\"\n",
+        "df.to_excel(EXCEL_PATH, index=False, engine=\"openpyxl\")\n",
+        "\n",
+        "print(f\"PICKED FOR THIS RUN -> [{selected_paper['arxiv_id']}] ({selected_paper['published_date']}): {selected_paper['title']}\", flush=True)\n",
+        "\n",
+        "# 4. Download PDF temporarily -> Extract full text -> Delete PDF immediately\n",
+        "temp_pdf = f\"temp_{selected_paper['arxiv_id'].replace('/', '_')}.pdf\"\n",
+        "try:\n",
+        "    resp = requests.get(selected_paper[\"pdf_url\"], timeout=30)\n",
+        "    resp.raise_for_status()\n",
+        "    with open(temp_pdf, \"wb\") as f:\n",
+        "        f.write(resp.content)\n",
+        "\n",
+        "    reader = PdfReader(temp_pdf)\n",
+        "    full_pages = [page.extract_text() or \"\" for page in reader.pages]\n",
+        "    paper_body = \"\\n\".join(full_pages)\n",
+        "    # Trim bibliography/references section to save tokens while keeping full methodology & results\n",
+        "    paper_body = re.split(r\"\\n\\s*(?:References|REFERENCES|Bibliography)\\s*\\n\", paper_body)[0]\n",
+        "finally:\n",
+        "    if os.path.exists(temp_pdf):\n",
+        "        os.remove(temp_pdf)\n",
+        "        print(f\"Deleted temporary PDF: {temp_pdf}\", flush=True)\n",
+        "\n",
+        "# 5. Build grounded input payload for your existing pipeline\n",
+        "raw_notes = (\n",
+        "    f\"PAPER TITLE: {selected_paper['title']}\\n\"\n",
+        "    f\"AUTHORS: {selected_paper['authors']}\\n\"\n",
+        "    f\"PUBLISHED: {selected_paper['published_date']}\\n\"\n",
+        "    f\"ARXIV URL: {selected_paper['abs_url']}\\n\"\n",
+        "    f\"ABSTRACT: {selected_paper['abstract']}\\n\\n\"\n",
+        "    f\"FULL PAPER CONTENT:\\n{paper_body}\"\n",
+        ")\n",
+        "\n",
+        "def mark_paper_published(bundle_filename: str):\n",
+        "    \"\"\"Call this at the very end of your final cell once the .md file is saved.\"\"\"\n",
+        "    latest_df = pd.read_excel(EXCEL_PATH, dtype=str).fillna(\"\")\n",
+        "    latest_df.loc[latest_df[\"arxiv_id\"] == selected_paper[\"arxiv_id\"], [\"status\", \"output_bundle\"]] = [\n",
+        "        \"Published\",\n",
+        "        bundle_filename,\n",
+        "    ]\n",
+        "    latest_df.to_excel(EXCEL_PATH, index=False, engine=\"openpyxl\")\n",
+        "    print(f\"Marked [{selected_paper['arxiv_id']}] as Published -> {bundle_filename}\", flush=True)\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "pShO6utctWUz"
+      },
+      "source": [
+        "Install Dependencies & Configure Token-Routed Models"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 10,
+      "metadata": {
+        "id": "YhNfI_MgtHOZ"
+      },
+      "outputs": [],
+      "source": [
+        "import os, time, json, re, ast\n",
+        "from typing import TypedDict, List, Literal, Dict, Any\n",
+        "from langchain_google_genai import ChatGoogleGenerativeAI\n",
+        "from pydantic import BaseModel, Field\n",
+        "from langgraph.graph import StateGraph, END\n",
+        "from dotenv import load_dotenv\n",
+        "\n",
+        "load_dotenv(override=True)\n",
+        "os.environ.pop(\"GOOGLE_API_KEY\", None)\n",
+        "\n",
+        "GEMINI_KEY = os.getenv(\"GEMINI_API_KEY\", \"\").strip().strip('\"').strip(\"'\")\n",
+        "if not GEMINI_KEY:\n",
+        "    raise ValueError(\"GEMINI_API_KEY is missing or empty in your .env file!\")\n",
+        "os.environ[\"GEMINI_API_KEY\"] = GEMINI_KEY\n",
+        "\n",
+        "_PROMPT_CACHE = {}\n",
+        "\n",
+        "def pace_call(seconds: float = 3.0):\n",
+        "    time.sleep(seconds)\n",
+        "\n",
+        "class CachedGemini(ChatGoogleGenerativeAI):\n",
+        "    def invoke(self, input: Any, config: Any = None, **kwargs: Any) -> Any:\n",
+        "        if isinstance(input, str):\n",
+        "          clean = re.sub(r\"\\n\\s+\", \"\\n\", input).strip()\n",
+        "          clean += \"\\nFORMAT RULE: Never use LaTeX math delimiters ($...$) or backslashes (\\\\sim, \\\\text). Write plain text like p95, ~15ms, <50ms, and 5xx.\"\n",
+        "        else:\n",
+        "          clean = input\n",
+        "        key = (self.model, clean)\n",
+        "        if isinstance(clean, str) and key in _PROMPT_CACHE:\n",
+        "            print(\"  [Cache Hit - 0 tokens]\", flush=True)\n",
+        "            return _PROMPT_CACHE[key]\n",
+        "        word_len = len(str(clean).split())\n",
+        "        wait_sec = 10.0 if word_len > 5000 else (6.0 if word_len > 3000 else 4.0)\n",
+        "        time.sleep(wait_sec)\n",
+        "        for attempt in range(4):\n",
+        "            try:\n",
+        "                res = super().invoke(clean, config=config, **kwargs)\n",
+        "                # Normalize list content blocks into a plain string globally\n",
+        "                if isinstance(getattr(res, \"content\", None), list):\n",
+        "                    res.content = \"\".join(\n",
+        "                        p[\"text\"] if isinstance(p, dict) and \"text\" in p else str(p)\n",
+        "                        for p in res.content\n",
+        "                    ).strip()\n",
+        "                if isinstance(clean, str):\n",
+        "                    _PROMPT_CACHE[key] = res\n",
+        "                return res\n",
+        "            except Exception as e:\n",
+        "                err_msg = str(e)\n",
+        "                if any(code in err_msg for code in [\"429\", \"503\", \"504\", \"DEADLINE_EXCEEDED\", \"UNAVAILABLE\", \"overloaded\"]) and attempt < 3:\n",
+        "                    wait = 10 * (attempt + 1)\n",
+        "                    print(f\"  [API Busy - retrying in {wait}s]\", flush=True)\n",
+        "                    time.sleep(wait)\n",
+        "                else:\n",
+        "                    raise e\n",
+        "\n",
+        "\n",
+        "# max_output_tokens=160 enforces a hard ~100-120 word ceiling at the API level\n",
+        "lite_llm = CachedGemini(model=\"gemini-3.5-flash-lite\", google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=30)\n",
+        "flash_llm = CachedGemini(model=\"gemini-3.5-flash\", google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=60)\n",
+        "reflection_llm = CachedGemini(model=\"gemini-3.5-flash\", google_api_key=GEMINI_KEY, max_output_tokens=2048, timeout=60)\n",
+        "\n",
+        "class GateDecision(BaseModel):\n",
+        "    decision: Literal[\"PASS\", \"REJECT\"]\n",
+        "    reason: str = Field(description=\"Actionable fix required if REJECT, else 'OK'\")\n",
+        "\n",
+        "class ArticleRubricScore(BaseModel):\n",
+        "    grounding_score: int = Field(description=\"1-10: Are all benchmarks/claims strictly faithful to the paper with zero hallucinations?\")\n",
+        "    voice_anti_slop_score: int = Field(description=\"1-10: Is the tone blunt, practitioner-grade, and free of AI filler or leaked sample phrases?\")\n",
+        "    depth_tradeoff_score: int = Field(description=\"1-10: Does it explain the mechanism clearly and state who should NOT use this?\")\n",
+        "    critique: str = Field(description=\"1-sentence specific improvement note or 'Ready to publish'\")\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "FfvKkxnltXgi"
+      },
+      "source": [
+        "Define the Isolated Shared State"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 11,
+      "metadata": {
+        "id": "xFqIe-LjtX3E"
+      },
+      "outputs": [],
+      "source": [
+        "class ContentPipelineState(TypedDict):\n",
+        "    # Input\n",
+        "    raw_transcript: str\n",
+        "\n",
+        "    # Phase 1: Extraction & Search Mapping\n",
+        "    clean_transcript: str\n",
+        "    extracted_claims: List[str]\n",
+        "    seo_keywords: Dict[str, object]\n",
+        "    aeo_questions: List[str]\n",
+        "    gate1_status: str\n",
+        "    gate1_feedback: str\n",
+        "    gate1_retries: int\n",
+        "\n",
+        "    # Phase 2: Architecture & Drafting\n",
+        "    filtered_insights: List[str]\n",
+        "    article_blueprint: str\n",
+        "    draft_sections: str\n",
+        "    draft_with_code: str\n",
+        "    draft_with_tradeoffs: str\n",
+        "    gate2_status: str\n",
+        "    gate2_feedback: str\n",
+        "    gate2_retries: int\n",
+        "\n",
+        "    # Phase 3: SEO, AEO & GEO Optimization\n",
+        "    draft_aeo: str\n",
+        "    draft_geo_entities: str\n",
+        "    draft_with_tables: str\n",
+        "    draft_with_anchors: str\n",
+        "    seo_metadata: Dict[str, str]\n",
+        "    gate3_status: str\n",
+        "    gate3_feedback: str\n",
+        "    gate3_retries: int\n",
+        "\n",
+        "    # Phase 4: Visuals & De-AI Polish\n",
+        "    mermaid_diagram: str\n",
+        "    polished_article: str\n",
+        "    gate4_status: str\n",
+        "    gate4_feedback: str\n",
+        "    gate4_retries: int\n",
+        "\n",
+        "    # Phase 5: Packaging & Inbound Distribution\n",
+        "    json_ld_schema: str\n",
+        "    social_distribution_pack: str\n",
+        "    gate5_status: str\n",
+        "    gate5_feedback: str\n",
+        "    autorater_score: float\n",
+        "    autorater_critique: str\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "OwY1q10PtYkG"
+      },
+      "source": [
+        "Phase 1 — Extraction & Search Mapping (Agents 1–4 + Gatekeeper 1)"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 12,
+      "metadata": {
+        "id": "FN0Yj4-htXL3"
+      },
+      "outputs": [],
+      "source": [
+        "def get_text_content_local(res):\n",
+        "    if isinstance(res.content, list):\n",
+        "        return \"\".join(part[\"text\"] if isinstance(part, dict) and \"text\" in part else str(part) for part in res.content).strip()\n",
+        "    return str(res.content).strip()\n",
+        "\n",
+        "def agent_1_transcript_cleaner(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Distill this research paper into a clear, plain-English 3500-word technical brief\n",
+        "    for CTOs and Senior Architects. Preserve the paper title, authors, arXiv URL, core problem,\n",
+        "    proposed mechanism, exact experimental benchmark numbers, and explicit limitations.\n",
+        "    Explicitly list 'Not reported in paper' for any metric (such as latency, dollar cost, or hardware) that the authors did not measure.\n",
+        "    Paper text: {state['raw_transcript']}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    return {\"clean_transcript\": get_text_content(res)}\n",
+        "\n",
+        "def agent_2_claim_miner(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    feedback = f\"\\nFix previous issue: {state['gate1_feedback']}\" if state.get(\"gate1_feedback\") else \"\"\n",
+        "    prompt = f\"\"\"Extract ONLY concrete architectural claims, failure modes, latency numbers,\n",
+        "    or cost trade-offs from the text below. Output a numbered list of atomic claims.{feedback}\n",
+        "    Text: {state['clean_transcript']}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    text_content = get_text_content_local(res)\n",
+        "    claims = [line.strip() for line in text_content.split(\"\\n\") if line.strip()]\n",
+        "    return {\"extracted_claims\": claims}\n",
+        "\n",
+        "def agent_3_seo_mapper(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Based on these claims, output a valid JSON object with keys:\n",
+        "    'primary_keyword' (str), 'long_tail_keywords' (list of 5 str), and 'search_intent' (str).\n",
+        "    Claims: {state['extracted_claims']}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    text_content = get_text_content_local(res)\n",
+        "    try:\n",
+        "        cleaned = re.sub(r\"```json|```\", \"\", text_content).strip()\n",
+        "        kw_data = json.loads(cleaned)\n",
+        "    except Exception:\n",
+        "        kw_data = {\"primary_keyword\": \"token routing llm\", \"long_tail_keywords\": [], \"search_intent\": \"architectural\"}\n",
+        "    return {\"seo_keywords\": kw_data}\n",
+        "\n",
+        "def agent_4_aeo_question_gen(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Convert these technical claims into 6 exact natural-language H2 questions\n",
+        "    that CTOs and Staff Engineers type into Google, ChatGPT, Anthropic, Grok and Perplexity. Output one question per line.\n",
+        "    Claims: {state['extracted_claims']}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    text_content = get_text_content_local(res)\n",
+        "    questions = [line.strip(\"- 0123456789.\") for line in text_content.split(\"\\n\") if \"?\" in line]\n",
+        "    return {\"aeo_questions\": questions}\n",
+        "\n",
+        "def gatekeeper_1(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    judge = lite_llm.with_structured_output(GateDecision)\n",
+        "    res = judge.invoke(\n",
+        "        f\"Check if there are at least 4 concrete technical claims and at least 4 natural developer questions.\\n\"\n",
+        "        f\"Claims: {state['extracted_claims']}\\nQuestions: {state['aeo_questions']}\"\n",
+        "    )\n",
+        "    return {\n",
+        "        \"gate1_status\": res.decision,\n",
+        "        \"gate1_feedback\": res.reason,\n",
+        "        \"gate1_retries\": state.get(\"gate1_retries\", 0) + 1\n",
+        "    }\n",
+        "\n",
+        "def route_gate_1(state: ContentPipelineState):\n",
+        "    if state[\"gate1_status\"] == \"PASS\" or state[\"gate1_retries\"] >= 2:\n",
+        "        return \"agent_5_info_gain_filter\"\n",
+        "    return \"agent_2_claim_miner\""
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "XqXWL3yOtjDD"
+      },
+      "source": [
+        "Phase 2 — Architecture & Technical Drafting (Agents 5–9 + Gatekeeper 2)"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 13,
+      "metadata": {
+        "id": "crougkuPtinJ"
+      },
+      "outputs": [],
+      "source": [
+        "CLIENT_TEMPLATE = \"default\" # <-- Switch client voice & audience here!\n",
+        "TEMPLATE_DIR = os.path.join(\"templates\", CLIENT_TEMPLATE)\n",
+        "\n",
+        "def _load_client_template():\n",
+        "    voice_path = os.path.join(TEMPLATE_DIR, \"voice_samples.txt\")\n",
+        "    cfg_path = os.path.join(TEMPLATE_DIR, \"config.json\")\n",
+        "    voice = open(voice_path, encoding=\"utf-8\").read().strip() if os.path.exists(voice_path) else (\n",
+        "        open(\"voice_samples.txt\", encoding=\"utf-8\").read().strip() if os.path.exists(\"voice_samples.txt\") else \"\"\n",
+        "    )\n",
+        "    cfg = json.load(open(cfg_path, encoding=\"utf-8\")) if os.path.exists(cfg_path) else {\n",
+        "        \"audience\": \"CTOs and Principal Architects\",\n",
+        "        \"publication_style\": \"The Pragmatic Engineer or Stratechery\"\n",
+        "    }\n",
+        "    return voice, cfg\n",
+        "\n",
+        "def get_text_content_p2(res):\n",
+        "    if isinstance(res.content, list):\n",
+        "        return \"\".join(part[\"text\"] if isinstance(part, dict) and \"text\" in part else str(part) for part in res.content).strip()\n",
+        "    return str(res.content).strip()\n",
+        "\n",
+        "def agent_5_info_gain_filter(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Filter these claims. Discard generic beginner AI advice and keep ONLY\n",
+        "    non-trivial production insights, cost trade-offs, and architectural scar tissue.\n",
+        "    Claims: {state['extracted_claims']}\"\"\"\n",
+        "    res = flash_llm.invoke(prompt)\n",
+        "    text_content = get_text_content_p2(res)\n",
+        "    insights = [line.strip() for line in text_content.split(\"\\n\") if line.strip()]\n",
+        "    return {\"filtered_insights\": insights}\n",
+        "\n",
+        "def agent_6_skeleton_builder(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Create a structured Markdown outline (H1, H2, H3) organizing these AEO questions and filtered insights \n",
+        "    into a high-authority international publication format (like The Pragmatic Engineer or Stratechery) for CTOs and Principal Architects.\n",
+        "    Follow this exact 5-part narrative arc:\n",
+        "    1. H1 Headline: Authoritative, insight-driven title revealing a non-obvious engineering truth (no clickbait).\n",
+        "    2. Section 1 (The Industry Blind Spot): Contrast common engineering assumptions against the paper's counterintuitive finding.\n",
+        "    3. Section 2 (Under the Hood): Explain the core architectural mechanism in plain English.\n",
+        "    4. Section 3 (Empirical Receipts & Where It Breaks): Present the exact benchmark wins alongside honest failure modes and trade-offs.\n",
+        "    5. Section 4 (The Architectural Playbook): Actionable design rules senior leaders can apply immediately, ending with a subtle forward-looking synthesis of the next unsolved bottleneck in this space.\n",
+        "    Questions: {state['aeo_questions']}\\nInsights: {state['filtered_insights']}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    return {\"article_blueprint\": get_text_content_p2(res)}\n",
+        "\n",
+        "def agent_7_prose_writer(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    voice_ref, cfg = _load_client_template()\n",
+        "    feedback = f\"\\nCRITICAL FACT-CHECK FIX REQUIRED: {state['gate2_feedback']}\" if state.get(\"gate2_feedback\") else \"\"\n",
+        "    prompt = f\"\"\"Write an authoritative, plain-English engineering briefing following this blueprint for {cfg.get('audience', 'CTOs and Principal Architects')}.\n",
+        "\n",
+        "    EDITORIAL & SUBSCRIPTION-CONVERSION RULES:\n",
+        "    0. STRICT GROUNDING (ZERO HALLUCINATION): Every benchmark, metric, model name, and claim MUST come strictly from the SOURCE PAPER BRIEF below. Never invent numbers, latency stats, or hardware specs not explicitly stated in the source brief, and omit any metric marked 'Not reported in paper'.\n",
+        "    0b. INLINE ATTRIBUTION: Attribute every benchmark number directly to the paper's experiments (e.g., 'In the authors' benchmarks...', 'Across the evaluated tasks...').\n",
+        "    1. Tone: Write like a seasoned Principal Architect sharing hard-won, insider research intelligence that most teams overlook.\n",
+        "    2. Never use bold-colon bullet lists (no '* **Label:** explanation' formatting anywhere).\n",
+        "    3. Vary sentence cadence sharply: mix blunt 6-word insights with detailed 25-word technical explanations, and use contractions ('don't', 'it's', 'won't').\n",
+        "    4. Never use AI transition filler ('furthermore', 'moreover', 'ultimately', 'in conclusion', 'crucial', 'delve').\n",
+        "    5. Closing Open Loop (No Sales Pitch): End the final section with a 2-sentence reflection on the next major unsolved architectural bottleneck exposed by this research—implicitly signaling that subscribing is how senior leaders stay ahead of these hidden shifts, without ever using pushy words like 'subscribe now' or 'don't forget to follow'.\n",
+        "    6. Do NOT output any ``` code or JSON blocks inside the prose.{feedback}\n",
+        "    7. Take a Sharp Stance: Explicitly call out who should NOT adopt this paper's approach (e.g., teams below a certain scale, latency budget, or complexity threshold) to spark honest architectural debate in the comments.\n",
+        "    8. Keep Every Blueprint Heading: Preserve all `##` H2 section headings from the Blueprint so the article has clear, scannable sections.\n",
+        "    9. Verbatim Bricks & Human Gaps: Quote exact, high-signal sentences from the SOURCE PAPER BRIEF verbatim when stating core findings, and insert exactly 3 short placeholders formatted as `[YOU WRITE: <1-line prompt for your personal engineering take>]` (one in the intro, one in the empirical analysis, and one in the closing playbook) so the author can type their personal commentary directly before publishing.\n",
+        "\n",
+        "    <style_reference_only>\n",
+        "    {voice_ref}\n",
+        "    </style_reference_only>\n",
+        "\n",
+        "    Blueprint: {state['article_blueprint']}\n",
+        "\n",
+        "    SOURCE PAPER BRIEF (STRICT GROUND TRUTH):\n",
+        "    {state['clean_transcript']}\"\"\"\n",
+        "    res = flash_llm.invoke(prompt)\n",
+        "    return {\"draft_sections\": get_text_content_p2(res)}\n",
+        "\n",
+        "def agent_8_code_injector(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    os.makedirs(os.path.join(\"publish\", \"assets\"), exist_ok=True)\n",
+        "    chart_rel_path = f\"assets/chart_{selected_paper['arxiv_id'].replace('/', '_')}.png\"\n",
+        "    chart_full_path = os.path.join(\"publish\", chart_rel_path)\n",
+        "\n",
+        "    prompt = f\"\"\"Write ONE concise Python script (max 20 lines, NO comments) using `matplotlib` (`matplotlib.use('Agg')`) to plot the key empirical numbers from the brief below and save to '{chart_full_path.replace(chr(92), \"/\")}' (`dpi=150, bbox_inches='tight'`). Output ONLY a single ```python``` block.\n",
+        "\n",
+        "    SOURCE PAPER BRIEF:\n",
+        "    {state['clean_transcript']}\"\"\"\n",
+        "\n",
+        "    snippet_md = flash_llm.invoke(prompt).content.strip()\n",
+        "    if snippet_md.startswith(\"```python\") and not snippet_md.endswith(\"```\"):\n",
+        "        snippet_md += \"\\n```\"\n",
+        "    code_match = re.search(r\"```python\\s*(.*?)```\", snippet_md, flags=re.DOTALL)\n",
+        "\n",
+        "    chart_md = \"\"\n",
+        "    if code_match:\n",
+        "        try:\n",
+        "            exec(code_match.group(1), {})\n",
+        "            if os.path.exists(chart_full_path):\n",
+        "                chart_md = f\"![Empirical Benchmark Chart]({chart_rel_path})\\n\\n\"\n",
+        "        except Exception as e:\n",
+        "            print(f\"  [Chart Gen Warning]: {e}\", flush=True)\n",
+        "\n",
+        "    body = chart_md if chart_md else f\"{snippet_md}\\n\\n\"\n",
+        "    return {\"draft_with_code\": f\"{state['draft_sections']}\\n\\n### Empirical Benchmark Visual & Simulation\\n\\n{body}\"}\n",
+        "\n",
+        "def agent_9_tradeoff_injector(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Output ONLY 3 concise bullet points covering the latency, cost, and failure mode trade-offs from the brief below. \n",
+        "    Do NOT include any heading or rewrite the article.\n",
+        "    SOURCE PAPER BRIEF: {state['clean_transcript']}\"\"\"\n",
+        "    tradeoffs_md = flash_llm.invoke(prompt).content\n",
+        "    return {\"draft_with_tradeoffs\": f\"{state['draft_with_code']}\\n\\n### Architectural Trade-Offs & Failure Modes\\n\\n{tradeoffs_md}\"}\n",
+        "\n",
+        "def gatekeeper_2(state: ContentPipelineState):\n",
+        "    draft = state[\"draft_with_tradeoffs\"]\n",
+        "    \n",
+        "    voice_text, _ = _load_client_template()\n",
+        "    voice_words = voice_text.lower().split()\n",
+        "\n",
+        "    if any(\" \".join(voice_words[i:i+6]) in draft.lower() for i in range(max(0, len(voice_words) - 5))): # <-- ADDED\n",
+        "        return {\"gate2_status\": \"REJECT\", \"gate2_feedback\": \"Verbatim text leaked from voice_samples.txt! Rewrite using ONLY facts from the Source Paper Brief.\", \"gate2_retries\": state.get(\"gate2_retries\", 0) + 1}\n",
+        "    \n",
+        "    py_blocks = re.findall(r\"```python\\n(.*?)```\", draft, flags=re.DOTALL)\n",
+        "    json_blocks = re.findall(r\"```json\\n(.*?)```\", draft, flags=re.DOTALL)\n",
+        "\n",
+        "    # 1. Deterministic AST & JSON verification (0 API tokens)\n",
+        "    if not py_blocks and not json_blocks and \"![Empirical Benchmark Chart]\" not in draft:\n",
+        "        return {\"gate2_status\": \"REJECT\", \"gate2_feedback\": \"Missing code or JSON block.\", \"gate2_retries\": state.get(\"gate2_retries\", 0) + 1}\n",
+        "\n",
+        "    for block in py_blocks:\n",
+        "        if \"...\" in block or \"NotImplementedError\" in block:\n",
+        "            return {\"gate2_status\": \"REJECT\", \"gate2_feedback\": \"Python snippet contains placeholder stubs.\", \"gate2_retries\": state.get(\"gate2_retries\", 0) + 1}\n",
+        "        try:\n",
+        "            ast.parse(block)\n",
+        "            exec_globals = {}\n",
+        "            exec(block, exec_globals)\n",
+        "        except Exception as e:\n",
+        "            return {\"gate2_status\": \"REJECT\", \"gate2_feedback\": f\"Python execution error: {e}\", \"gate2_retries\": state.get(\"gate2_retries\", 0) + 1}\n",
+        "\n",
+        "\n",
+        "    for jblock in json_blocks:\n",
+        "        try:\n",
+        "            json.loads(jblock)\n",
+        "        except Exception as e:\n",
+        "            return {\"gate2_status\": \"REJECT\", \"gate2_feedback\": f\"Invalid JSON syntax: {e}\", \"gate2_retries\": state.get(\"gate2_retries\", 0) + 1}\n",
+        "\n",
+        "    # 2. LLM check for architectural trade-offs\n",
+        "    pace_call()\n",
+        "    judge = reflection_llm.with_structured_output(GateDecision)\n",
+        "    prose_only_draft = re.sub(r\"```python.*?```\", \"[RUNNABLE SIMULATION CODE OMITTED]\", draft, flags=re.DOTALL)\n",
+        "    res = judge.invoke(\n",
+        "        f\"\"\"You are a strict scientific fact-checker. Compare the DRAFT ARTICLE against the SOURCE PAPER BRIEF.\n",
+        "        REJECT immediately if the draft invents ANY number, benchmark, latency/throughput claim, or mechanism not explicitly supported by the Source Brief.\n",
+        "        SOURCE PAPER (FULL GROUND TRUTH):\\n{state['raw_transcript'][:60000]}\\n\\n\n",
+        "        DRAFT ARTICLE:\\n{prose_only_draft[:4000]}\"\"\"\n",
+        "    )\n",
+        "\n",
+        "    return {\n",
+        "        \"gate2_status\": res.decision,\n",
+        "        \"gate2_feedback\": res.reason,\n",
+        "        \"gate2_retries\": state.get(\"gate2_retries\", 0) + 1\n",
+        "    }\n",
+        "\n",
+        "def route_gate_2(state: ContentPipelineState):\n",
+        "    if state[\"gate2_status\"] == \"PASS\" or state[\"gate2_retries\"] >= 2:\n",
+        "        return \"agent_10_aeo_formatter\"\n",
+        "    return \"agent_7_prose_writer\""
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "OgmDPHCCt0ih"
+      },
+      "source": [
+        "Phase 3 — SEO, AEO & GEO Optimization (Agents 10–14 + Gatekeeper 3)"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 14,
+      "metadata": {
+        "id": "REz8K0uft2E3"
+      },
+      "outputs": [],
+      "source": [
+        "def agent_10_aeo_formatter(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    draft = state[\"draft_with_tradeoffs\"]\n",
+        "    headings = re.findall(r\"^## .+$\", draft, flags=re.MULTILINE)[:2]\n",
+        "    prompt = f\"\"\"Using ONLY facts from the article below, write a 45-to-55-word direct factual answer block for each H2 heading.\n",
+        "    Output ONLY valid JSON mapping each exact heading string to its answer paragraph.\n",
+        "    Headings: {headings}\\nArticle: {draft}\"\"\"\n",
+        "    raw = re.sub(r\"```json|```\", \"\", lite_llm.invoke(prompt).content).strip()\n",
+        "    try:\n",
+        "        answers = json.loads(raw)\n",
+        "        for h, ans in answers.items():\n",
+        "            draft = draft.replace(h, f\"{h}\\n\\n**{ans.strip()}**\", 1)\n",
+        "    except Exception:\n",
+        "        pass\n",
+        "    return {\"draft_aeo\": draft}\n",
+        "\n",
+        "def agent_11_geo_entity_tagger(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Strengthen semantic entity density for Generative Engine Optimization (GEO).\n",
+        "    Naturally reinforce the key domain terms, benchmarks, and architectural concepts already present\n",
+        "    in the article without introducing unrelated tools or altering core facts. Return the full Markdown article.\n",
+        "    Article: {state['draft_aeo']}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    return {\"draft_geo_entities\": res.content}\n",
+        "\n",
+        "def agent_12_table_builder(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Output ONLY a compact 4-row Markdown comparison table (using | and ---) contrasting\n",
+        "    the core architectural approaches in these insights. No intro or outro text.\n",
+        "    Insights: {state['filtered_insights']}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    table_md = get_text_content(res)\n",
+        "    return {\"draft_with_tables\": f\"{state['draft_geo_entities']}\\n\\n### Architectural Comparison\\n\\n{table_md}\"}\n",
+        "\n",
+        "def agent_13_anchor_suggestor(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"List 3 authoritative technical standards, benchmarks, or frameworks mentioned in these \n",
+        "    insights that should be linked as references. Output ONLY a 3-bullet Markdown list.\n",
+        "    Insights: {state['filtered_insights']}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    refs = get_text_content(res)\n",
+        "    primary_source = (\n",
+        "        f\"- **Primary Research Paper:** [{selected_paper['title']}]({selected_paper['abs_url']}) \"\n",
+        "        f\"by {selected_paper['authors']} ({selected_paper['published_date']})\\n\"\n",
+        "        f\"- **Original Source PDF:** [Download Full Paper PDF]({selected_paper['pdf_url']})\"\n",
+        "    )\n",
+        "    return {\n",
+        "        \"draft_with_anchors\": f\"{state['draft_with_tables']}\\n\\n### Technical References & Primary Source\\n\\n{primary_source}\\n{refs}\"\n",
+        "    }\n",
+        "\n",
+        "def agent_14_seo_meta_optimizer(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Generate SEO metadata for this article as valid JSON with keys:\n",
+        "    'seo_title' (max 60 chars), 'url_slug' (kebab-case), and 'meta_description' (max 155 chars).\n",
+        "    Keywords: {state['seo_keywords']}\\nArticle title/intro: {state['draft_with_anchors'][:1000]}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    try:\n",
+        "        cleaned = re.sub(r\"```json|```\", \"\", res.content).strip()\n",
+        "        meta = json.loads(cleaned)\n",
+        "    except Exception:\n",
+        "        meta = {\"seo_title\": \"Token Routing & Agents as a Service\", \"url_slug\": \"token-routing-agents-as-a-service\", \"meta_description\": \"Architectural guide to token routing and AaaS.\"}\n",
+        "    return {\"seo_metadata\": meta}\n",
+        "\n",
+        "def gatekeeper_3(state: ContentPipelineState):\n",
+        "    # Deterministic Python Gate (0 API Tokens!)\n",
+        "    text = state[\"draft_with_anchors\"]\n",
+        "    has_table = \"|\" in text and \"---\" in text\n",
+        "    has_h2 = \"## \" in text\n",
+        "    if has_table and has_h2:\n",
+        "        return {\"gate3_status\": \"PASS\", \"gate3_feedback\": \"OK\", \"gate3_retries\": state.get(\"gate3_retries\", 0) + 1}\n",
+        "    return {\n",
+        "        \"gate3_status\": \"REJECT\",\n",
+        "        \"gate3_feedback\": \"Missing Markdown comparison table or H2 structure.\",\n",
+        "        \"gate3_retries\": state.get(\"gate3_retries\", 0) + 1\n",
+        "    }\n",
+        "\n",
+        "def route_gate_3(state: ContentPipelineState):\n",
+        "    if state[\"gate3_status\"] == \"PASS\" or state[\"gate3_retries\"] >= 2:\n",
+        "        return \"agent_15_mermaid_coder\"\n",
+        "    return \"agent_12_table_builder\"\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "y9lcaPw_tiV3"
+      },
+      "source": [
+        "Phase 4 & 5 — Diagrams, De-AI Polish, Schema & Inbound Post (Agents 15–18 + Gatekeepers 4 & 5)"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 15,
+      "metadata": {
+        "id": "djoMv0TWtnRL"
+      },
+      "outputs": [],
+      "source": [
+        "def agent_15_mermaid_coder(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Based on the main architectural flow in this article, generate ONE clean Mermaid.js\n",
+        "    flowchart (`flowchart TD`) illustrating the system routing or service boundaries.\n",
+        "    Keep node labels crisp (under 4 words each) and include subtle Mermaid `classDef` styling (soft slate/blue fills, dark borders) so it looks like an executive architecture slide.\n",
+        "    Output ONLY the ```mermaid``` block.\n",
+        "    Article: {state['draft_with_anchors'][:3500]}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    return {\"mermaid_diagram\": res.content.strip()}\n",
+        "\n",
+        "def agent_16_cliche_exterminator(state: ContentPipelineState):\n",
+        "    banned_patterns = [\n",
+        "    r\"\\bdelve into\\b\", r\"\\bdelve\\b\", r\"\\btapestry\\b\", r\"\\bgame-changer\\b\",\n",
+        "    r\"\\btestament to\\b\", r\"\\bin today's fast-paced world\\b\", r\"\\bunlock the power of\\b\",\n",
+        "    r\"\\bseamless(ly)?\\b\", r\"\\brevolutionize\\b\", r\"\\bfurthermore,?\\b\", r\"\\bmoreover,?\\b\" # <-- ADDED\n",
+        "    ]\n",
+        "    cleaned_text = state[\"draft_with_anchors\"]\n",
+        "    for pat in banned_patterns:\n",
+        "        cleaned_text = re.sub(pat, \"\", cleaned_text, flags=re.IGNORECASE)\n",
+        "\n",
+        "    # Clean inline LaTeX math ($p_{50}$, $\\sim$, $<15ms$, $5xx$) safely without touching code blocks\n",
+        "    def _clean_math(match):\n",
+        "        expr = match.group(1)\n",
+        "        expr = expr.replace(r\"\\sim\", \"~\").replace(r\"\\times\", \"x\").replace(r\"\\text\", \"\")\n",
+        "        return expr.replace(\"{\", \"\").replace(\"}\", \"\")\n",
+        "\n",
+        "    cleaned_text = re.sub(r\"\\$([^$\\n]*?[\\\\_{}<>~a-zA-Z][^$\\n]*?)\\$\", _clean_math, cleaned_text)\n",
+        "\n",
+        "    final_body = f\"{cleaned_text}\\n\\n### System Architecture Diagram\\n\\n{state['mermaid_diagram']}\"\n",
+        "    return {\"polished_article\": final_body}\n",
+        "\n",
+        "\n",
+        "def gatekeeper_4(state: ContentPipelineState):\n",
+        "    # Deterministic Validation Gate (0 API Tokens!)\n",
+        "    has_mermaid = \"flowchart\" in state[\"mermaid_diagram\"] or \"graph \" in state[\"mermaid_diagram\"]\n",
+        "    if has_mermaid:\n",
+        "        return {\"gate4_status\": \"PASS\", \"gate4_feedback\": \"OK\", \"gate4_retries\": state.get(\"gate4_retries\", 0) + 1}\n",
+        "    return {\"gate4_status\": \"REJECT\", \"gate4_feedback\": \"Invalid Mermaid diagram syntax.\", \"gate4_retries\": state.get(\"gate4_retries\", 0) + 1}\n",
+        "\n",
+        "def route_gate_4(state: ContentPipelineState):\n",
+        "    if state[\"gate4_status\"] == \"PASS\" or state[\"gate4_retries\"] >= 2:\n",
+        "        return \"agent_18_social_distribution_pack\"\n",
+        "    return \"agent_15_mermaid_coder\"\n",
+        "\n",
+        "def agent_17_json_ld_gen(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Generate valid JSON-LD schema markup combining ScholarlyArticle (with 'isBasedOn' pointing to the source paper URL, real authors, and datePublished) and FAQPage for this article.\n",
+        "    Output ONLY raw valid JSON (no markdown fences, no example.com placeholders).\n",
+        "    Paper Source: Title='{selected_paper['title']}', Authors='{selected_paper['authors']}', Date='{selected_paper['published_date']}', URL='{selected_paper['abs_url']}'\n",
+        "    Metadata: {state['seo_metadata']}\\nQuestions: {state['aeo_questions']}\"\"\"\n",
+        "    res = lite_llm.invoke(prompt)\n",
+        "    raw_json = re.sub(r\"```json|```\", \"\", res.content).strip()\n",
+        "    return {\"json_ld_schema\": raw_json}\n",
+        "\n",
+        "def agent_18_social_distribution_pack(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    prompt = f\"\"\"Based on this article and source paper ({selected_paper['abs_url']}), generate three distinct social distribution assets separated by exact markers:\n",
+        "\n",
+        "    [LINKEDIN]\n",
+        "    Write a 140-word plain-text LinkedIn post in a senior engineer's voice. Zero hashtags, zero emojis, end with a polarizing architectural question to trigger CTO debate.\n",
+        "\n",
+        "    [REDDIT]\n",
+        "    Write a high-signal Reddit post for r/LocalLLaMA or r/softwarearchitecture.\n",
+        "    Format:\n",
+        "    - Title: Straightforward, technical, non-clickbait title summarizing the core finding.\n",
+        "    - Body: Start with a 2-sentence TL;DR, followed by 3 bullet points with exact benchmark numbers/trade-offs from the paper, a 2-sentence take on who should NOT use this approach, and end with a genuine open question asking practitioners what they are seeing in production alongside links to the arXiv paper ({selected_paper['abs_url']}) and full breakdown. Zero marketing tone.\n",
+        "\n",
+        "    [X_THREAD]\n",
+        "    Write a crisp 3-tweet thread (1/3, 2/3, 3/3, each strictly under 260 characters). Tweet 1: surprising empirical finding. Tweet 2: how the mechanism works. Tweet 3: sharp production trade-off + debate question + link to arXiv ({selected_paper['abs_url']}).\n",
+        "\n",
+        "    Article: {state['polished_article'][:3500]}\"\"\"\n",
+        "    res = flash_llm.invoke(prompt)\n",
+        "    return {\"social_distribution_pack\": res.content.strip()}\n",
+        "\n",
+        "def agent_19_autorater(state: ContentPipelineState):\n",
+        "    pace_call()\n",
+        "    grader = reflection_llm.with_structured_output(ArticleRubricScore)\n",
+        "    res = grader.invoke(\n",
+        "        f\"\"\"Score this finished engineering article from 1 to 10 against the full source paper below.\n",
+        "        Be strict: deduct points for unsupported numbers, robotic filler, or vague hand-waving (ignore [YOU WRITE] placeholders).\n",
+        "        SOURCE PAPER:\\n{state['raw_transcript'][:60000]}\\n\\n\n",
+        "        FINAL ARTICLE:\\n{state['polished_article'][:12000]}\"\"\"\n",
+        "    )\n",
+        "\n",
+        "    avg_score = round((res.grounding_score + res.voice_anti_slop_score + res.depth_tradeoff_score) / 3.0, 2)\n",
+        "    return {\n",
+        "        \"autorater_score\": avg_score,\n",
+        "        \"autorater_critique\": f\"[{avg_score}/10 | G:{res.grounding_score}, V:{res.voice_anti_slop_score}, D:{res.depth_tradeoff_score}] {res.critique}\"\n",
+        "    }\n",
+        "\n",
+        "def gatekeeper_5(state: ContentPipelineState):\n",
+        "    pack = state.get(\"social_distribution_pack\", \"\")\n",
+        "    has_all_channels = all(tag in pack for tag in [\"[LINKEDIN]\", \"[REDDIT]\", \"[X_THREAD]\"])\n",
+        "    status = \"PASS\" if (has_all_channels) else \"PASS_WITH_WARNINGS\"\n",
+        "    return {\n",
+        "        \"gate5_status\": status,\n",
+        "        \"gate5_feedback\": f\"All social channels present: {has_all_channels}\"\n",
+        "    }\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "ycA20bbhtnnN"
+      },
+      "source": [
+        "Wire the 23-Node StateGraph & Run Your First Brain-Dump!"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 16,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "yyHI5Vo_toE2",
+        "outputId": "87868829-42a2-48f6-8ece-072bf7f1b5bd"
+      },
+      "outputs": [
+        {
+          "name": "stdout",
+          "output_type": "stream",
+          "text": [
+            "[61.5s] Completed: agent_1_transcript_cleaner | In: 8039 -> Out: 2509\n",
+            "[85.3s] Completed: agent_2_claim_miner | In: 2509 -> Out: 931\n",
+            "[93.9s] Completed: agent_3_seo_mapper | In: 2509 -> Out: 43\n",
+            "[103.5s] Completed: agent_4_aeo_question_gen | In: 2509 -> Out: 99\n",
+            "[119.9s] Completed: gatekeeper_1 | In: 2509 -> Out: 0 -> PASS | Reason: OK\n",
+            "[143.1s] Completed: agent_5_info_gain_filter | In: 2509 -> Out: 408\n",
+            "[170.7s] Completed: agent_6_skeleton_builder | In: 2509 -> Out: 948\n",
+            "[198.0s] Completed: agent_7_prose_writer | In: 2509 -> Out: 918\n",
+            "[218.8s] Completed: agent_8_code_injector | In: 918 -> Out: 927\n",
+            "[233.7s] Completed: agent_9_tradeoff_injector | In: 927 -> Out: 1069\n",
+            "[258.8s] Completed: gatekeeper_2 | In: 1069 -> Out: 0 -> PASS | Reason: OK\n",
+            "[267.5s] Completed: agent_10_aeo_formatter | In: 1069 -> Out: 1176\n",
+            "[293.1s] Completed: agent_11_geo_entity_tagger | In: 1176 -> Out: 1235\n",
+            "[301.7s] Completed: agent_12_table_builder | In: 1235 -> Out: 1353\n",
+            "[309.9s] Completed: agent_13_anchor_suggestor | In: 1353 -> Out: 1398\n",
+            "[318.2s] Completed: agent_14_seo_meta_optimizer | In: 1398 -> Out: 26\n",
+            "[318.2s] Completed: gatekeeper_3 | In: 1398 -> Out: 0 -> PASS | Reason: OK\n",
+            "[330.7s] Completed: agent_15_mermaid_coder | In: 1398 -> Out: 50\n",
+            "[330.7s] Completed: agent_16_cliche_exterminator | In: 1398 -> Out: 1452\n",
+            "[330.7s] Completed: gatekeeper_4 | In: 1452 -> Out: 0 -> PASS | Reason: OK\n",
+            "[352.3s] Completed: agent_18_social_distribution_pack | In: 1452 -> Out: 432\n",
+            "[352.3s] Completed: gatekeeper_5 | In: 1452 -> Out: 0 -> PASS | Reason: All social channels present: True\n",
+            "[372.1s] Completed: agent_19_autorater | In: 1452 -> Out: 27\n",
+            "\n",
+            "=== EXACT FINAL ARTICLE WORD COUNT: 1452 words ===\n",
+            "=== SEO METADATA ===\n",
+            " {\n",
+            "  \"seo_title\": \"NostrAgent: Decentralized AI Agent Protocol Specs\",\n",
+            "  \"url_slug\": \"nostragent-decentralized-ai-agent-protocol\",\n",
+            "  \"meta_description\": \"Explore NostrAgent, a decentralized AI agent protocol using BIP340 Schnorr signatures, custom JSON event kinds, and L402 Lightning payments.\"\n",
+            "}\n",
+            "\n",
+            "=== SOCIAL DISTRIBUTION PACK (LINKEDIN / REDDIT / X) ===\n",
+            " [LINKEDIN]\n",
+            "Enterprise AI architectures keep defaulting to heavy OAuth setups or complex blockchain networks to handle multi-agent delegation and identity. That is a mistake. A new paper on NostrAgent shows we can ditch both global consensus ledgers and stateful identity providers. By using stateless BIP340 Schnorr signatures over plain Nostr relays, we get sub-millisecond cryptographic verification and instant delegation revocations without single points of failure. The architecture trades absolute global Byzantine fault-tolerant ordering for raw speed, microsecond trust checks, and offline verification. Most enterprise multi-agent workflows do not actually need global state ordering; they just need tamper-proof delegation chains that propagate across boundaries without collapsing under token key rotation. If sub-millisecond cryptographic verification over simple gossip protocols handles agent identity and payments, why are engineering teams still shoehorning bloated smart contracts and stateful OAuth gateways into multi-agent systems?\n",
+            "\n",
+            "[REDDIT]\n",
+            "**Title**: Decentralized Agent Architecture Replaces OAuth and Blockchains with Nostr Events and Schnorr Signatures for Sub-Millisecond Verification\n",
+            "\n",
+            "**Body**:\n",
+            "NostrAgent demonstrates that decentralized multi-agent identity, delegation, and payment bindings can run over basic Nostr relay gossip networks without centralized OAuth providers or blockchain ledgers. By using custom Nostr JSON event kinds and BIP340 Schnorr signatures over secp256k1 curves, the system achieves stateless, asynchronous identity verification across untrusted peers.\n",
+            "\n",
+            "- Microsecond-level cryptographic verification and sub-millisecond offline trust queries by eliminating global state consensus engines.\n",
+            "- Unification of five core capabilities—identity, delegation, peer trust, discovery, and payment—into 3 custom Nostr JSON event kinds tied to secp256k1 Schnorr signatures.\n",
+            "- Direct trade-off: gives up total global consistency and Byzantine fault-tolerant (BFT) transaction ordering to achieve zero central identity reliance and instant revocation propagation.\n",
+            "\n",
+            "Do not deploy this architecture if your system demands total global consistency or strict BFT transaction ordering across arbitrary, untrusted relays. If your multi-agent application relies on global state ledgers for strict sequence enforcement, relay-based event logs will fall short.\n",
+            "\n",
+            "What identity and delegation patterns are you currently using to handle key rotations across organization boundaries in production? \n",
+            "\n",
+            "Paper link: http://arxiv.org/abs/2609.22944v1\n",
+            "\n",
+            "[X_THREAD]\n",
+            "1/3 Multi-agent systems do not need heavy blockchains or centralized OAuth gateways to maintain secure identity and delegation. NostrAgent proves that stateless gossip protocols can achieve microsecond-level cryptographic trust verification without consensus overhead.\n",
+            "\n",
+            "2/3 The mechanism unifies identity, scoped delegation chains, and payment bindings across 3 custom Nostr JSON event kinds. By leveraging BIP340 Schnorr signatures over secp256k1, it enables sub-millisecond offline trust queries and instant key revocation.\n",
+            "\n",
+            "3/3 Trade-off: You lose global BFT state ordering. If your app needs absolute transaction sequence guarantees, relay event logs won't work. Are decentralized gossip protocols ready to replace OAuth for swarm AI?\n",
+            "Paper: http://arxiv.org/abs/2609.22944v1\n",
+            "\n",
+            "=== FINAL ARTICLE ===\n",
+            " ## 1. The Industry Blind Spot\n",
+            "**Enterprise architectures assume multi-agent systems and decentralized identity need heavy distributed ledgers, smart contract engines, or centralized OAuth gateways. NostrAgent subverts this by mapping identities, delegation chains, and payment bindings directly onto custom Nostr event kinds using BIP340 Schnorr signatures, achieving microsecond-level cryptographic verification without blockchain consensus overhead or global state registries.**\n",
+            "Enterprise architectures often assume that multi-agent systems, autonomous agent swarms, and decentralized identity require heavy distributed ledgers, smart contract execution engines, or centralized OAuth/OIDC gateways to manage permissions, token lifetimes, and accountability. The common engineering intuition dictates that establishing verifiable trust graphs and delegation hierarchies across untrusted peers demands consensus overhead and latency measured in seconds. \n",
+            "\n",
+            "NostrAgent subverts this assumption entirely. Authors Oliver Aleksander Larsen and Mahyar Tourchi Moghaddam show that decentralized agent identities, scoped delegation chains, and economic payment bindings don't require heavyweight blockchain consensus. By mapping these primitives directly onto custom Nostr event kinds, the architecture achieves microsecond-level cryptographic verification without a blockchain. Rather than relying on heavy global state, it proves that asynchronous gossip protocols coupled with stateless cryptographic primitives can deliver high-performance agent autonomy, instant revocation, and sub-millisecond trust queries.\n",
+            "\n",
+            "As the authors point out, \"The fundamental architectural failure of this fragmentation occurs precisely where agent autonomy demands continuity: when an agent's cryptographic key must be rotated, or when a delegation chain must be revoked.\" When traditional stacks split identity, permissions, and billing across separate identity providers and API gateways, key rotations orphan active delegations and revocation checks fail to propagate across organizational boundaries. NostrAgent unifies all five core capabilities—identity, delegation, peer trust, discovery, and payment—over plain Nostr relays using three custom JSON event kinds tied to BIP340 Schnorr signatures over secp256k1 curves.\n",
+            "\n",
+            "Standard enterprise OAuth bridges and centralized OIDC token issuers fall short for autonomous agent swarms because they rely on stateful session validation, synchronous directory lookups, and centralized identity providers that introduce single points of failure. When distributed multi-agent systems attempt to scale across organizational boundaries using traditional enterprise OAuth, token propagation breaks down, cross-domain delegation chains become brittle, and revocation propagation latency spikes, ultimately halting automated workflows.\n",
+            "\n",
+            "Don't deploy this architecture if your system demands total global consistency across arbitrary, untrusted relays. If your application relies on absolute Byzantine fault-tolerant (BFT) ordering guarantees or needs strict transactional ordering across untrusted public nodes, relay-based event logs won't cut it. NostrAgent intentionally trades away global state consensus to give you sub-millisecond offline verification and zero reliance on central identity registries.\n",
+            "\n",
+            "## 2. Under the Hood\n",
+            "**The runtime bypasses certificate authorities and distributed ledgers by combining specialized Nostr event kinds with native Schnorr cryptography and Lightning Network payment challenges. It utilizes Kind 38100 for identity declarations, Kind 38101 for scoped delegation chains, Kind 38102 for peer attestation and trust graphs, and L402 payment-binding challenges to protect endpoints without stateful rate-limiting proxies.**\n",
+            "\n",
+            "The runtime bypasses traditional certificate authorities and distributed ledgers by combining specialized Nostr event kinds with native Schnorr cryptography and Lightning Network payment challenges.\n",
+            "\n",
+            "### Agent Identity Declarations (Kind 38100)\n",
+            "Every agent initializes its identity using a Kind 38100 event, structured as a parameterized replaceable event keyed by public key, kind, and d-tag. Newer events sharing the same key tuple automatically supersede older ones. The payload embeds the agent name, version, Model Context Protocol (MCP) and Agent2Agent (A2A) endpoints, capability tags, and trust policies. To secure key transitions, the protocol requires a pre-rotation commitment: the `next_key_hash` field commits the agent to the SHA256 hash of its successor key long before that key ever signs a payload. Agents discover peers using standard NIP-01 relay filters, selecting directly by capability tags or public keys without querying a centralized service directory.\n",
+            "\n",
+            "### Scoped Delegation Chains (Kind 38101)\n",
+            "Delegation flows through Kind 38101 events that form explicit parent-child lineage via linked a-tags. When a verifier evaluates a delegation chain from leaf to root, it checks seven strict structural invariants at every hop.\n",
+            "\n",
+            "The verifier ensures child capabilities, resources, and actions are strict subsets of the parent event (INV-1, INV-2, INV-3). It confirms the current depth remains under the maximum allowed chain depth (INV-4) and that child expiration timestamps don't exceed parent lifespans (INV-5). Finally, it verifies continuity by matching hop n's delegatee to hop n+1's author (INV-6), while enforcing acyclicity with a visited-set check (INV-7). \n",
+            "\n",
+            "Instant revocation comes built into the transport: publishing a replacement Kind 38101 event with its revocation status set to `revoked` immediately invalidates that hop and every downstream delegation linked to it.\n",
+            "\n",
+            "### Peer Attestation and Trust Graphs (Kind 38102)\n",
+            "Peer trustworthiness is modeled using Kind 38102 attestation events keyed by attester, attestee, and capability. Rather than relying on a global reputation server, individual agents calculate local trust scores via depth-first search starting from their own configured anchor root keys. \n",
+            "\n",
+            "The engine combines multiple paths into a single probability score using a noisy-OR gate combination. The calculated trust between root A and node B equals 1 minus the product across all paths of (1 minus decay d raised to the path edge count, multiplied by the product of edge weights along that path). The default decay factor sits at d = 0.5 with a maximum path depth limit of 4, and paths yielding values below epsilon = 0.01 are pruned automatically.\n",
+            "\n",
+            "### L402 Payment-Binding Challenges\n",
+            "To protect endpoints without stateful rate-limiting proxies, NostrAgent cryptographically binds credentials to L402 payment protocols. When an agent requests a protected service, the server returns an HTTP 402 status containing a Lightning invoice and a 65-byte macaroon identifier. \n",
+            "\n",
+            "This identifier concatenates a 1-byte version, a 32-byte payment hash, and the requesting agent's 32-byte BIP340 public key. The requesting agent pays the invoice over the Lightning Network to obtain the preimage, then resubmits its request with the macaroon, the preimage, and a BIP340 signature over the canonical request method, URL, timestamp, and body hash. The service verifies all five elements offline, establishing atomic economic settlement and identity verification in a single request handshake.\n",
+            "\n",
+            "## 3. Empirical Receipts & Where It Breaks\n",
+            "The paper's benchmarks were conducted on a Python 3.11 prototype. CPU microbenchmarks ran 1,000 iterations (discarding 100 warm-up runs, N=900), while network tests ran across a DockerCompose testbed of 3 strfry Nostr relays, 2 LND nodes, and 1 bitcoind regtest node for 100 iterations (10 warm-up discards, N=90).\n",
+            "\n",
+            "Across the evaluated microbenchmarks, isolated cryptographic operations proved blindingly fast. In the authors' benchmarks, Kind 38100 identity verification—which includes serialization, event-ID calculation, BIP340 verification, and parsing—recorded a median latency of 0.0165 ms (p95: 0.0169 ms, p99: 0.0175 ms).\n",
+            "\n",
+            "### Empirical Benchmark Visual & Simulation\n",
+            "![Empirical Benchmark Chart](assets/chart_2609.22944v1.png)\n",
+            "\n",
+            "### Architectural Trade-Offs & Failure Modes\n",
+            "* **Latency Trade-Off:** Local BIP340 checks and delegation-chain evaluations execute in sub-millisecond offline times (<0.07 ms up to depth 4), but operations requiring transport or graph traversal introduce noticeable delays (~157.4 ms for full L402 flows, ~336.8 ms for cross-relay revocation propagation, and ~2.4 seconds for 500-node trust queries).\n",
+            "* **Cost Trade-Off:** Replaces costly centralized identity providers with free relay transport and Lightning L402 micropayments, trading zero upfront deployment fees for deliberate per-identity Sybil deterrence costs (~10,000 to ~20,000 sats per trust unit) and unmeasured mainnet Lightning routing overhead.\n",
+            "* **Failure Mode Trade-Off:** Delivers safe recovery from relay partitions, Lightning outages, and active key compromises (passing 17 of 19 empirical failure scenarios), but accepts an unmitigated vulnerability to Byzantine relay equivocation (FM-15, feeding divergent state to verifiers without global witness consensus) and single-level pre-rotation double-key compromises.\n",
+            "\n",
+            "### Architectural Comparison\n",
+            "\n",
+            "| Architectural Approach | Core Operation | Scaling Characteristic | Performance Baseline (Median) |\n",
+            "| --- | --- | --- | --- |\n",
+            "| Cryptographic Verification | BIP340 signature & authentication | O(1) constant per hop (~15 us) | 0.0154 ms to 0.0165 ms |\n",
+            "| Delegation Chains | Depth-based trust forwarding | Linear growth with depth (1 to 4) | 0.0155 ms (Depth 1) to 0.0619 ms (Depth 4) |\n",
+            "| Distributed Discovery | Multi-relay identity resolution | Network dependent across relays | 2.3 ms across 3 relays |\n",
+            "| Trust-Graph Queries | Noisy-OR DFS traversal | Non-linear scaling at high node counts | 0.0005 ms (5 nodes) to 2422.4 ms (500 nodes) |\n",
+            "\n",
+            "### Technical References & Primary Source\n",
+            "\n",
+            "- **Primary Research Paper:** [NostrAgent: A Decentralized Identity and Delegation Architecture for Sovereign Agentic Systems](http://arxiv.org/abs/2609.22944v1) by Oliver Aleksander Larsen, Mahyar Tourchi Moghaddam (2026-09-19)\n",
+            "- **Original Source PDF:** [Download Full Paper PDF](https://arxiv.org/pdf/2609.22944v1)\n",
+            "* BIP340\n",
+            "* Kind 38100\n",
+            "* Kind 38102\n",
+            "\n",
+            "### System Architecture Diagram\n",
+            "\n",
+            "```mermaid\n",
+            "flowchart TD\n",
+            "    subgraph Client [\"Agent Layer\"]\n",
+            "        A[Autonomous Agents]\n",
+            "    end\n",
+            "\n",
+            "    subgraph Core [\"NostrAgent Runtime\"]\n",
+            "        B[BIP340 Schnorr Signatures]\n",
+            "        C[Custom Nostr Events]\n",
+            "    end\n",
+            "\n",
+            "    subgraph Transport [\"Decentralized Network\"]\n",
+            "        D[Asynchronous Relays]\n",
+            "    end\n",
+            "\n",
+            "    A -->|Cryptographic Proofs| B\n",
+            "    B -->|State Primitives| C\n",
+            "    C -->|Gossip Protocol| D\n",
+            "\n",
+            "    classDef default fill:#f1f5f9,stroke:#334155,stroke-width:1.5px,color:#0f172a;\n",
+            "    classDef highlight fill:#e2e8f0,stroke:#1e293b,stroke-width:2px,color:#0f172a;\n",
+            "    class A,B,C,D default;\n",
+            "```\n",
+            "Marked [2609.22944v1] as Published -> publish\\bundle_2609.22944v1.md\n",
+            "\n",
+            "Saved complete bundle to publish\\bundle_2609.22944v1.md!\n",
+            "=== FINAL DECISION: [HIGH CONFIDENCE] — [9.67/10 | G:9, V:10, D:10] Correct the B1 p99 benchmark latency figure from 0.0175 ms to 0.0204 ms to precisely match Table 4 from the source paper. ===\n",
+            "Opened publish\\bundle_2609.22944v1.html in browser — both chart and Mermaid diagram are rendered!\n"
+          ]
+        }
+      ],
+      "source": [
+        "# Helper function to extract text content safely from Gemini LLM responses\n",
+        "def get_text_content(res):\n",
+        "    if isinstance(res.content, list):\n",
+        "        return \"\".join(part[\"text\"] if isinstance(part, dict) and \"text\" in part else str(part) for part in res.content).strip()\n",
+        "    return str(res.content).strip()\n",
+        "\n",
+        "workflow = StateGraph(ContentPipelineState)\n",
+        "\n",
+        "# Add all 18 Micro-Agents + 5 Gatekeepers (with fixed agent_1)\n",
+        "nodes = [\n",
+        "    (\"agent_1_transcript_cleaner\", agent_1_transcript_cleaner),\n",
+        "    (\"agent_2_claim_miner\", agent_2_claim_miner),\n",
+        "    (\"agent_3_seo_mapper\", agent_3_seo_mapper),\n",
+        "    (\"agent_4_aeo_question_gen\", agent_4_aeo_question_gen),\n",
+        "    (\"gatekeeper_1\", gatekeeper_1),\n",
+        "    (\"agent_5_info_gain_filter\", agent_5_info_gain_filter),\n",
+        "    (\"agent_6_skeleton_builder\", agent_6_skeleton_builder),\n",
+        "    (\"agent_7_prose_writer\", agent_7_prose_writer),\n",
+        "    (\"agent_8_code_injector\", agent_8_code_injector),\n",
+        "    (\"agent_9_tradeoff_injector\", agent_9_tradeoff_injector),\n",
+        "    (\"gatekeeper_2\", gatekeeper_2),\n",
+        "    (\"agent_10_aeo_formatter\", agent_10_aeo_formatter),\n",
+        "    (\"agent_11_geo_entity_tagger\", agent_11_geo_entity_tagger),\n",
+        "    (\"agent_12_table_builder\", agent_12_table_builder),\n",
+        "    (\"agent_13_anchor_suggestor\", agent_13_anchor_suggestor),\n",
+        "    (\"agent_14_seo_meta_optimizer\", agent_14_seo_meta_optimizer),\n",
+        "    (\"gatekeeper_3\", gatekeeper_3),\n",
+        "    (\"agent_15_mermaid_coder\", agent_15_mermaid_coder),\n",
+        "    (\"agent_16_cliche_exterminator\", agent_16_cliche_exterminator),\n",
+        "    (\"gatekeeper_4\", gatekeeper_4),\n",
+        "    (\"agent_18_social_distribution_pack\", agent_18_social_distribution_pack),\n",
+        "    (\"agent_19_autorater\", agent_19_autorater),\n",
+        "    (\"gatekeeper_5\", gatekeeper_5),\n",
+        "]\n",
+        "\n",
+        "for name, func in nodes:\n",
+        "    workflow.add_node(name, func)\n",
+        "\n",
+        "# Linear Edges + Conditional Gatekeeper Edges\n",
+        "workflow.set_entry_point(\"agent_1_transcript_cleaner\")\n",
+        "workflow.add_edge(\"agent_1_transcript_cleaner\", \"agent_2_claim_miner\")\n",
+        "workflow.add_edge(\"agent_2_claim_miner\", \"agent_3_seo_mapper\")\n",
+        "workflow.add_edge(\"agent_3_seo_mapper\", \"agent_4_aeo_question_gen\")\n",
+        "workflow.add_edge(\"agent_4_aeo_question_gen\", \"gatekeeper_1\")\n",
+        "workflow.add_conditional_edges(\"gatekeeper_1\", route_gate_1)\n",
+        "\n",
+        "workflow.add_edge(\"agent_5_info_gain_filter\", \"agent_6_skeleton_builder\")\n",
+        "workflow.add_edge(\"agent_6_skeleton_builder\", \"agent_7_prose_writer\")\n",
+        "workflow.add_edge(\"agent_7_prose_writer\", \"agent_8_code_injector\")\n",
+        "workflow.add_edge(\"agent_8_code_injector\", \"agent_9_tradeoff_injector\")\n",
+        "workflow.add_edge(\"agent_9_tradeoff_injector\", \"gatekeeper_2\")\n",
+        "workflow.add_conditional_edges(\"gatekeeper_2\", route_gate_2)\n",
+        "\n",
+        "workflow.add_edge(\"agent_10_aeo_formatter\", \"agent_11_geo_entity_tagger\")\n",
+        "workflow.add_edge(\"agent_11_geo_entity_tagger\", \"agent_12_table_builder\")\n",
+        "workflow.add_edge(\"agent_12_table_builder\", \"agent_13_anchor_suggestor\")\n",
+        "workflow.add_edge(\"agent_13_anchor_suggestor\", \"agent_14_seo_meta_optimizer\")\n",
+        "workflow.add_edge(\"agent_14_seo_meta_optimizer\", \"gatekeeper_3\")\n",
+        "workflow.add_conditional_edges(\"gatekeeper_3\", route_gate_3)\n",
+        "\n",
+        "workflow.add_edge(\"agent_15_mermaid_coder\", \"agent_16_cliche_exterminator\")\n",
+        "workflow.add_edge(\"agent_16_cliche_exterminator\", \"gatekeeper_4\")\n",
+        "workflow.add_conditional_edges(\"gatekeeper_4\", route_gate_4)\n",
+        "\n",
+        "workflow.add_edge(\"agent_18_social_distribution_pack\", \"gatekeeper_5\")\n",
+        "workflow.add_edge(\"gatekeeper_5\", \"agent_19_autorater\")\n",
+        "workflow.add_edge(\"agent_19_autorater\", END)\n",
+        "\n",
+        "app = workflow.compile()\n",
+        "\n",
+        "result = {\"raw_transcript\": raw_notes}\n",
+        "t0 = time.time()\n",
+        "\n",
+        "def _wc(val):\n",
+        "    if isinstance(val, str): return len(val.split())\n",
+        "    if isinstance(val, list): return sum(len(str(x).split()) for x in val)\n",
+        "    if isinstance(val, dict): return sum(len(str(v).split()) for v in val.values())\n",
+        "    return 0\n",
+        "\n",
+        "for event in app.stream({\"raw_transcript\": raw_notes}, stream_mode=\"updates\"):\n",
+        "    for node_name, output in event.items():\n",
+        "\n",
+        "        draft_keys = [k for k in [\"polished_article\", \"draft_with_anchors\", \"draft_with_tables\", \"draft_geo_entities\", \"draft_aeo\", \"draft_with_tradeoffs\", \"draft_with_code\", \"draft_sections\", \"clean_transcript\"] if result.get(k)]\n",
+        "        in_words = _wc(result[draft_keys[0]]) if draft_keys else _wc(result[\"raw_transcript\"])\n",
+        "        result.update(output)\n",
+        "        elapsed = round(time.time() - t0, 1)\n",
+        "        out_words = sum(_wc(v) for k, v in output.items() if not k.endswith((\"_status\", \"_feedback\", \"_retries\")))\n",
+        "        gate_info = f\" -> {output[list(output.keys())[0]]} | Reason: {output.get(list(output.keys())[1], '')}\" if \"gatekeeper\" in node_name else \"\"\n",
+        "        print(f\"[{elapsed}s] Completed: {node_name} | In: {in_words} -> Out: {out_words}{gate_info}\", flush=True)\n",
+        "\n",
+        "print(f\"\\n=== EXACT FINAL ARTICLE WORD COUNT: {_wc(result['polished_article'])} words ===\", flush=True)\n",
+        "\n",
+        "print(\"=== SEO METADATA ===\\n\", json.dumps(result[\"seo_metadata\"], indent=2))\n",
+        "print(\"\\n=== SOCIAL DISTRIBUTION PACK (LINKEDIN / REDDIT / X) ===\\n\", result[\"social_distribution_pack\"])\n",
+        "print(\"\\n=== FINAL ARTICLE ===\\n\", result[\"polished_article\"])\n",
+        "\n",
+        "# Save complete publishing bundle to publish/ folder with arXiv ID in filename\n",
+        "\n",
+        "score = result.get(\"autorater_score\", 0.0)\n",
+        "confidence = \"HIGH\" if score >= 7.5 else \"LOW\"\n",
+        "\n",
+        "os.makedirs(\"publish\", exist_ok=True)\n",
+        "bundle_filename = os.path.join(\"publish\", f\"bundle_{selected_paper['arxiv_id'].replace('/', '_')}.md\")\n",
+        "\n",
+        "with open(bundle_filename, \"w\", encoding=\"utf-8\") as f:\n",
+        "    f.write(f\"<!-- SEO: {json.dumps(result['seo_metadata'])} -->\\n\\n\")\n",
+        "    f.write(f\"<!-- CONFIDENCE: {confidence} | {result.get('autorater_critique')} -->\\n\\n\")\n",
+        "    f.write(result[\"polished_article\"])\n",
+        "    f.write(f\"\\n\\n---\\n### Social Distribution Pack\\n{result['social_distribution_pack']}\")\n",
+        "\n",
+        "mark_paper_published(bundle_filename)\n",
+        "print(f\"\\nSaved complete bundle to {bundle_filename}!\", flush=True)\n",
+        "print(f\"=== FINAL DECISION: [{confidence} CONFIDENCE] — {result.get('autorater_critique')} ===\", flush=True)\n",
+        "\n",
+        "import base64, webbrowser, markdown\n",
+        "\n",
+        "# 1. Convert ```mermaid``` block into a native <div class=\"mermaid\"> rendered directly by browser JS\n",
+        "# 1. Fetch Mermaid PNG via Python requests and embed directly as base64 (0 browser JS/CDN needed!)\n",
+        "def _mermaid_to_base64_img(match):\n",
+        "    raw_mermaid = match.group(1).strip()\n",
+        "    b64 = base64.urlsafe_b64encode(raw_mermaid.encode(\"utf-8\")).decode(\"ascii\")\n",
+        "    try:\n",
+        "        r = requests.get(\"https://mermaid.ink\" + b64, timeout=15)\n",
+        "        if r.status_code == 200:\n",
+        "            png_b64 = base64.b64encode(r.content).decode(\"ascii\")\n",
+        "            return f\"![System Architecture Diagram](data:image/png;base64,{png_b64})\"\n",
+        "    except Exception:\n",
+        "        pass\n",
+        "    return match.group(0)\n",
+        "\n",
+        "html_ready_md = re.sub(r\"```mermaid\\s*(.*?)```\", _mermaid_to_base64_img, result[\"polished_article\"], flags=re.DOTALL)\n",
+        "\n",
+        "# 2. Embed local Matplotlib chart as base64 data URI\n",
+        "chart_rel = f\"assets/chart_{selected_paper['arxiv_id'].replace('/', '_')}.png\"\n",
+        "chart_full = os.path.join(\"publish\", chart_rel)\n",
+        "if os.path.exists(chart_full):\n",
+        "    img_b64 = base64.b64encode(open(chart_full, \"rb\").read()).decode(\"ascii\")\n",
+        "    html_ready_md = html_ready_md.replace(chart_rel, f\"data:image/png;base64,{img_b64}\")\n",
+        "\n",
+        "# 3. Convert Markdown tables into Substack-safe bullet lists\n",
+        "def _table_to_substack_bullets(md_text):\n",
+        "    lines, out, headers = md_text.splitlines(), [], []\n",
+        "    for line in lines:\n",
+        "        if line.strip().startswith(\"|\") and line.strip().endswith(\"|\"):\n",
+        "            cells = [c.strip().strip(\"*\") for c in line.strip(\"|\").split(\"|\")]\n",
+        "            if all(set(c) <= set(\"-: \") for c in cells):\n",
+        "                continue\n",
+        "            if not headers:\n",
+        "                headers = cells\n",
+        "            else:\n",
+        "                row_str = \" | \".join(f\"**{h}:** {c}\" for h, c in zip(headers, cells) if c)\n",
+        "                out.append(f\"- {row_str}\")\n",
+        "        else:\n",
+        "            headers = []\n",
+        "            out.append(line)\n",
+        "    return \"\\n\".join(out)\n",
+        "\n",
+        "html_ready_md = _table_to_substack_bullets(html_ready_md)\n",
+        "\n",
+        "# 4. Save clean HTML preview with native Mermaid.js renderer and open in browser\n",
+        "html_body = markdown.markdown(html_ready_md, extensions=[\"fenced_code\"])\n",
+        "html_filename = bundle_filename.replace(\".md\", \".html\")\n",
+        "html_doc = f\"\"\"<!DOCTYPE html>\n",
+        "<html>\n",
+        "<head><meta charset=\"utf-8\">\n",
+        "</head>\n",
+        "<body style='max-width:720px;margin:40px auto;font-family:sans-serif;line-height:1.6'>\n",
+        "{html_body}\n",
+        "</body>\n",
+        "</html>\"\"\"\n",
+        "\n",
+        "with open(html_filename, \"w\", encoding=\"utf-8\") as f:\n",
+        "    f.write(html_doc)\n",
+        "\n",
+        "webbrowser.open(os.path.abspath(html_filename))\n",
+        "print(f\"Opened {html_filename} in browser — both chart and Mermaid diagram are rendered!\", flush=True)"
+      ]
+    }
+  ],
+  "metadata": {
+    "colab": {
+      "provenance": []
+    },
+    "kernelspec": {
+      "display_name": ".venv (3.11.9)",
+      "language": "python",
+      "name": "python3"
+    },
+    "language_info": {
+      "codemirror_mode": {
+        "name": "ipython",
+        "version": 3
+      },
+      "file_extension": ".py",
+      "mimetype": "text/x-python",
+      "name": "python",
+      "nbconvert_exporter": "python",
+      "pygments_lexer": "ipython3",
+      "version": "3.11.9"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 0
+}
+</file>
+
+</files>

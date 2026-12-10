@@ -1,0 +1,22 @@
+# Secrets & Environment
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+
+# Temporary PDFs & OS Artifacts
+temp_*.pdf
+.DS_Store
+Thumbs.db
+
+#Claude
+.claude/
+
+vendor/
+node_modules/
+
+publish/*
+!publish/.gitkeep

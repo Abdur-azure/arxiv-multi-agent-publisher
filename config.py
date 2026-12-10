@@ -1,0 +1,137 @@
+import os
+import re
+import socket
+import time
+
+_orig_getaddrinfo = socket.getaddrinfo
+socket.getaddrinfo = lambda *args, **kwargs: [
+    ai for ai in _orig_getaddrinfo(*args, **kwargs) if ai[0] == socket.AF_INET
+] or _orig_getaddrinfo(*args, **kwargs)
+
+from contextvars import ContextVar
+from datetime import datetime
+from typing import Literal, Any, List
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+load_dotenv(override=True)
+os.environ.pop("GOOGLE_API_KEY", None)
+
+GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
+if not GEMINI_KEY:
+    raise ValueError("GEMINI_API_KEY is missing or empty in your .env file!")
+os.environ["GEMINI_API_KEY"] = GEMINI_KEY
+
+USE_CLAUDE_BLOG = os.getenv("USE_CLAUDE_BLOG", "true").lower() == "true"
+
+_PROMPT_CACHE = {}
+CURRENT_AGENT: ContextVar[str] = ContextVar("CURRENT_AGENT", default="Pre-Graph/Triage")
+LAST_ACTIVE_AGENT: str = "Pre-Graph/Triage"
+
+FALLBACK_MODELS: List[str] = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.1-flash-lite",
+]
+
+PRIMARY_MODEL = FALLBACK_MODELS[0]  
+
+def _ts() -> str:
+    return datetime.now().strftime("%H:%M:%S")
+
+def pace_call(seconds: float = 15.0):
+    time.sleep(seconds)
+
+def get_text_content(res) -> str:
+    if isinstance(res.content, list):
+        return "".join(
+            part["text"] if isinstance(part, dict) and "text" in part else str(part)
+            for part in res.content
+        ).strip()
+    return str(res.content).strip()
+
+class CachedGemini(ChatGoogleGenerativeAI):
+    def invoke(self, input: Any, config: Any = None, **kwargs: Any) -> Any:
+        agent_name = CURRENT_AGENT.get()
+
+        if isinstance(input, str):
+            clean = re.sub(r"\n\s+", "\n", input).strip()
+            clean += "\nFORMAT RULE: Never use LaTeX math delimiters ($...$) or backslashes (\\sim, \\text). Write plain text like p95, ~15ms, <50ms, and 5xx."
+        else:
+            clean = input
+
+        key = (self.model, clean)
+        if isinstance(clean, str) and key in _PROMPT_CACHE:
+            print(f"[{_ts()}] ⚡ CACHE HIT [{agent_name}] - 0 tokens", flush=True)
+            return _PROMPT_CACHE[key]
+
+        word_len = len(str(clean).split())
+        wait_sec = 10.0 if word_len > 5000 else (6.0 if word_len > 3000 else 4.0)
+        print(f"[{_ts()}] ⏳ LLM CALL [{agent_name}] | Model: {self.model} | Input: ~{word_len} words | Pacing: {wait_sec}s", flush=True)
+        time.sleep(wait_sec)
+
+        model_chain = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
+        retryable = ["404", "NOT_FOUND", "429", "503", "504", "DEADLINE_EXCEEDED", "UNAVAILABLE", "overloaded"]
+        last_err = None
+
+        for idx, candidate_model in enumerate(model_chain):
+            is_fallback = idx > 0
+            if is_fallback:
+                print(f"[{_ts()}] 🔄 FAILOVER [{agent_name}] -> Switching to backup model: {candidate_model}", flush=True)
+
+            for attempt in range(2):
+                t_req = time.time()
+                try:
+                    if not is_fallback:
+                        res = super().invoke(clean, config=config, **kwargs)
+                    else:
+                        backup_client = ChatGoogleGenerativeAI(
+                            model=candidate_model,
+                            google_api_key=GEMINI_KEY,
+                            max_output_tokens=self.max_output_tokens,
+                            timeout=self.timeout,
+                            max_retries=2,
+                        )
+                        res = backup_client.invoke(clean, config=config, **kwargs)
+                    if isinstance(getattr(res, "content", None), list):
+                        res.content = "".join(
+                            p["text"] if isinstance(p, dict) and "text" in p else str(p)
+                            for p in res.content
+                        ).strip()
+                    if isinstance(clean, str):
+                        _PROMPT_CACHE[key] = res
+
+                    used_label = f"{candidate_model} (fallback)" if is_fallback else candidate_model
+                    print(f"[{_ts()}] ✅ LLM DONE [{agent_name}] via {used_label} in {round(time.time() - t_req, 1)}s", flush=True)
+                    return res
+                except Exception as e:
+                    last_err = e
+                    err_msg = str(e)
+                    if any(code in err_msg for code in retryable):
+                        wait = 5 * (attempt + 1)
+                        print(
+                            f"[{_ts()}] ⚠️ API BUSY [{agent_name}] on {candidate_model} (try {attempt + 1}/2) -> waiting {wait}s | {err_msg[:90]}",
+                            flush=True,
+                        )
+                        time.sleep(wait)
+                    else:
+                        # Non-transient error (e.g., invalid API key or bad request) -> fail immediately
+                        print(f"[{_ts()}] ❌ NON-RETRYABLE ERROR [{agent_name}]: {err_msg}", flush=True)
+                        raise e
+        print(f"[{_ts()}]   ❌ ALL MODELS EXHAUSTED [{agent_name}] after trying {model_chain}", flush=True)
+        raise last_err
+
+lite_llm = CachedGemini(model="gemini-3.5-flash-lite", google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=60, max_retries=1)
+flash_llm = CachedGemini(model="gemini-3.5-flash-lite", google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=90, max_retries=1)
+reflection_llm = CachedGemini(model="gemini-3.5-flash-lite", google_api_key=GEMINI_KEY, max_output_tokens=2048, timeout=90, max_retries=1)
+
+class GateDecision(BaseModel):
+    decision: Literal["PASS", "REJECT"]
+    reason: str = Field(description="Actionable fix required if REJECT, else 'OK'")
+
+class ArticleRubricScore(BaseModel):
+    grounding_score: int = Field(description="1-10: Are all benchmarks/claims strictly faithful to the paper with zero hallucinations?")
+    voice_anti_slop_score: int = Field(description="1-10: Is the tone blunt, practitioner-grade, and free of AI filler or leaked sample phrases?")
+    depth_tradeoff_score: int = Field(description="1-10: Does it explain the mechanism clearly and state who should NOT use this?")
+    critique: str = Field(description="1-sentence specific improvement note or 'Ready to publish'")

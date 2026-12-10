@@ -1,0 +1,7 @@
+Most team over engineer their first agent in pipeline and under engineer their guardrails. They Spend 3 weeks chaining 6 prompts together, then ship it to staging, and watch it fall over the first time an upstream API returns 502 error or a malformed JSON string.
+
+Here is the rule I stick to in production, If a deterministic script can check the validation in 2 ms then don't pay an LLM to guess it. Save your model tokens for an actual ambiguity. Everything else belongs in plain python code.
+
+The benchmarks in this paper looks impressive until you read the ablation table on page 7. You notice the accuracy jumps 12 points but only if you are willing to eat 3x the tokens and manage two separate model providers in production. For an internal batch job? does it worth it? For a user facing endpoint with a 400 ms SLA does it worth it?
+
+Stop treating multi agent orchestration like magic. It is just a distributed systems with probabilistic workers. Treat every model call like a unreliable network hop, limit your retries and measure cost per successful outcome not the cost per token.

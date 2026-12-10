@@ -1,0 +1,10 @@
+arxiv
+pandas
+openpyxl
+pypdf
+requests
+langgraph
+langchain-google-genai
+pydantic
+python-dotenv
+ipykernel
