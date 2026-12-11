@@ -106,27 +106,6 @@ def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, An
             "</div>"
         )
 
-    inkworks_html_rel = f"assets/sheet_{safe_id}/index.html?m=arxiv_{safe_id}"
-    inkworks_check_full = os.path.join("publish", "assets", f"sheet_{safe_id}", "index.html")
-    inkworks_mp4_rel = f"assets/inkworks_{safe_id}.mp4"
-    inkworks_banner = ""
-    if os.path.exists(inkworks_check_full):
-        mp4_tag = ""
-        if os.path.exists(os.path.join("publish", inkworks_mp4_rel)):
-            mp4_tag = (
-                f'<video controls style="width: 100%; margin-top: 10px; border-radius: 8px;">'
-                f'<source src="{inkworks_mp4_rel}" type="video/mp4"></video>'
-            )
-        inkworks_banner = (
-            '<div style="margin: 16px 0 24px; padding: 14px 18px; background: #0f172a; color: #f8fafc; border-radius: 10px;">'
-            '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">'
-            '<span style="font-weight: 600; font-size: 0.92em;">📐 Inkworks Interactive Sheet (Compare vs. Manim Video Above)</span>'
-            f'<a href="{inkworks_html_rel}" target="_blank" style="color: #38bdf8; font-size: 0.82em;">Open Fullscreen ↗</a>'
-            '</div>'
-            f'<iframe src="{inkworks_html_rel}" style="width: 100%; height: 460px; border: 1px solid #1e293b; border-radius: 8px;"></iframe>'
-            f'{mp4_tag}'
-            '</div>'
-        )
 
 
     html_filename = bundle_filename.replace(".md", ".html")
@@ -136,7 +115,6 @@ def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, An
     </head>
     <body style='max-width:720px;margin:40px auto;font-family:sans-serif;line-height:1.6'>
     {video_banner}
-    {inkworks_banner}
     {podcast_banner}
     {html_body}
     </body>

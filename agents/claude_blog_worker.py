@@ -9,8 +9,6 @@ from state import ContentPipelineState
 from visuals import generate_and_inject_visuals
 from video_explainer import generate_explainer_video
 from humanize_pass import apply_deterministic_humanizer
-from inkworks_generator import generate_inkworks_sheet
-
 
 
 CLAUDE_BLOG_DIR = Path("claude-blog") if Path("claude-blog").exists() else Path("vendor/claude-blog")
@@ -177,7 +175,7 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
     # STAGE 4.6: Generate Narrated Manim Explainer Video (.mp4) + 2-Host Podcast (.mp3)
     video_filename = generate_explainer_video(safe_id, title, research_brief)
     podcast_filename = generate_podcast_episode(safe_id, title, research_brief)
-    inkworks_filename = generate_inkworks_sheet(safe_id, title, research_brief)
+
     
     # STAGE 5: /blog repurpose + v2.0 social & community skills -> Multi-channel pack
     repurpose_prompt = (
