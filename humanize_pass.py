@@ -32,7 +32,7 @@ def apply_deterministic_humanizer(md_text: str) -> str:
         try:
             parts = re.split(r"(`[^`]+`)", cleaned_block)
             rebuilt = [
-                part if part.startswith("`") else humanize(part, lang="en", intensity=0.6)
+                part if part.startswith("`") else humanize(part, lang="en", intensity=0.2)
                 for part in parts
             ]
             out_blocks.append("".join(rebuilt))

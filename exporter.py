@@ -78,6 +78,7 @@ def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, An
     substack_md = _table_to_substack_bullets(result["polished_article"])
     push_to_substack_draft(substack_md, result.get("seo_metadata", {}), safe_id)
 
+    html_ready_md += f"\n\n---\n\n## Copy-Paste Distribution & Substack Notes\n\n{result['social_distribution_pack']}"
     html_body = markdown.markdown(html_ready_md, extensions=["fenced_code"])
 
     video_rel = f"assets/explainer_{safe_id}.mp4"

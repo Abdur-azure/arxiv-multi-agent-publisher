@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import subprocess
 import sys
@@ -177,15 +178,21 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
     podcast_filename = generate_podcast_episode(safe_id, title, research_brief)
 
     
-    # STAGE 5: /blog repurpose + v2.0 social & community skills -> Multi-channel pack
+    # STAGE 5: /blog repurpose + v2.0 social & community skills -> Multi-channel pack + 3 Substack Notes
     repurpose_prompt = (
         f"## ACTIVE SOCIAL & COMMUNITY SKILLS\n{repurpose_skills}\n\n"
-        f"Using the editorial style in VOICE.md:\n{voice_rules}\n\n"
-        f"Repurpose this article into: "
-        f"1) X Standalone Media Post (attach chart_{safe_id}.png or explainer_{safe_id}.mp4; ZERO links in main tweet, put link in reply), "
-        f"2) Reddit Technical Image Post + Top Comment (upload chart_{safe_id}.png; arXiv:{arxiv_id} link only, zero Substack promo), "
-        f"3) 2 Substack Notes (paired with arch_{safe_id}.png and chart_{safe_id}.png), and "
-        f"4) LinkedIn Post.\n\n"
+        f"## EDITORIAL VOICE (STYLE ONLY — ZERO TOPIC BLEED)\n{voice_rules}\n\n"
+        f"Repurpose this finalized article into ready-to-copy posts:\n\n"
+        f"### PART A: SUBSTACK NOTES (3 STANDALONE TAKES TO SCHEDULE OVER 3 DAYS)\n"
+        f"Write 3 distinct Substack Notes (2-4 punchy sentences each, blunt staff-engineer voice, zero hashtags, "
+        f"zero links, and never start with 'In my latest post' or 'I just published'). Put each Note inside a clean fenced text block so it can be copy-pasted directly:\n"
+        f"- **Note 1 (Contrarian Take — Day 1, pair with `assets/arch_{safe_id}.png`):** Call out a common engineering myth or naive baseline that the paper's numbers disprove.\n"
+        f"- **Note 2 (Production Reality Check — Day 2, pair with `assets/chart_{safe_id}.png`):** Highlight the hidden latency/cost trade-off or failure mode teams hit in production.\n"
+        f"- **Note 3 (Open Engineering Question — Day 3, text-only):** Pose a sharp architectural trade-off question to spark debate in the replies.\n\n"
+        f"### PART B: OTHER CHANNELS\n"
+        f"1) **X Standalone Media Post:** Attach `assets/chart_{safe_id}.png` or `assets/explainer_{safe_id}.mp4`; ZERO links in main tweet, put the post link in the self-reply.\n"
+        f"2) **Reddit Technical Image Post + Top Comment:** Upload `assets/chart_{safe_id}.png`; link ONLY `https://arxiv.org{arxiv_id}` (zero Substack promo).\n"
+        f"3) **LinkedIn Post:** Practitioner breakdown ending with a placeholder for the post link.\n\n"
         f"Article:\n{draft}"
     )
     social_pack = get_text_content(lite_llm.invoke(repurpose_prompt))
