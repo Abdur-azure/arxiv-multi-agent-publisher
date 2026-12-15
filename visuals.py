@@ -2,10 +2,20 @@ import os
 import re
 import json
 import subprocess
+import shutil
 from pathlib import Path
 from config import lite_llm, get_text_content
 
 TINYCHARTS_DIR = Path("vendor/tinycharts/tinycharts")
+
+def _find_bun() -> str:
+    bun = shutil.which("bun")
+    if bun:
+        return bun
+    default_bun = Path.home() / ".bun" / "bin" / "bun.exe"
+    if default_bun.exists():
+        return str(default_bun)
+    raise FileNotFoundError("Bun executable not found in PATH or ~/.bun/bin/bun.exe")
 
 
 def _find_chromium_browser() -> str:
@@ -28,12 +38,12 @@ def _run_tinychart_build(js_path: Path, out_png: Path) -> Path:
     env["CHROME"] = env.get("CHROME") or _find_chromium_browser()
 
     subprocess.run(
-        ["bun", str(TINYCHARTS_DIR / "build/build.mjs"), str(js_path), "-o", str(html_path)],
+        [_find_bun(), str(TINYCHARTS_DIR / "build/build.mjs"), str(js_path), "-o", str(html_path)],
         check=True,
         env=env,
     )
     subprocess.run(
-        ["bun", str(TINYCHARTS_DIR / "build/export.mjs"), str(html_path), "--png", "-o", str(out_png.parent)],
+        [_find_bun(), str(TINYCHARTS_DIR / "build/export.mjs"), str(html_path), "--png", "-o", str(out_png.parent)],
         check=True,
         env=env,
     )

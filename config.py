@@ -30,8 +30,6 @@ CURRENT_AGENT: ContextVar[str] = ContextVar("CURRENT_AGENT", default="Pre-Graph/
 LAST_ACTIVE_AGENT: str = "Pre-Graph/Triage"
 
 FALLBACK_MODELS: List[str] = [
-    "gemini-3.5-flash-lite",
-    "gemini-3.5-flash",
     "gemini-3.1-flash-lite",
 ]
 
@@ -52,6 +50,9 @@ def get_text_content(res) -> str:
     return str(res.content).strip()
 
 class CachedGemini(ChatGoogleGenerativeAI):
+    def __init__(self, **kwargs: Any):
+        kwargs.setdefault("timeout", 45)
+        super().__init__(**kwargs)
     def invoke(self, input: Any, config: Any = None, **kwargs: Any) -> Any:
         agent_name = CURRENT_AGENT.get()
 
@@ -72,7 +73,7 @@ class CachedGemini(ChatGoogleGenerativeAI):
         time.sleep(wait_sec)
 
         model_chain = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
-        retryable = ["404", "NOT_FOUND", "429", "503", "504", "DEADLINE_EXCEEDED", "UNAVAILABLE", "overloaded"]
+        retryable = ["404", "NOT_FOUND", "429", "503", "504", "DEADLINE_EXCEEDED", "UNAVAILABLE", "overloaded", "timeout", "timed out"]
         last_err = None
 
         for idx, candidate_model in enumerate(model_chain):
@@ -122,9 +123,9 @@ class CachedGemini(ChatGoogleGenerativeAI):
         print(f"[{_ts()}]   ❌ ALL MODELS EXHAUSTED [{agent_name}] after trying {model_chain}", flush=True)
         raise last_err
 
-lite_llm = CachedGemini(model="gemini-3.5-flash-lite", google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=60, max_retries=1)
-flash_llm = CachedGemini(model="gemini-3.5-flash-lite", google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=90, max_retries=1)
-reflection_llm = CachedGemini(model="gemini-3.5-flash-lite", google_api_key=GEMINI_KEY, max_output_tokens=2048, timeout=90, max_retries=1)
+lite_llm = CachedGemini(model=PRIMARY_MODEL, google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=60, max_retries=1)
+flash_llm = CachedGemini(model=PRIMARY_MODEL, google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=90, max_retries=1)
+reflection_llm = CachedGemini(model=PRIMARY_MODEL, google_api_key=GEMINI_KEY, max_output_tokens=2048, timeout=90, max_retries=1)
 
 class GateDecision(BaseModel):
     decision: Literal["PASS", "REJECT"]
