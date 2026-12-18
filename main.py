@@ -6,7 +6,9 @@ from datetime import datetime
 from langgraph.graph import StateGraph, END
 from config import CURRENT_AGENT, USE_CLAUDE_BLOG
 from state import ContentPipelineState
+import argparse
 from ingestion import prepare_next_paper, reset_paper_to_pending
+from github_ingestion import prepare_github_repo, mark_repo_published, reset_repo_to_pending, NoNewRepoError
 from agents.extraction import (
     agent_1_transcript_cleaner,
     agent_2_claim_miner,
@@ -140,12 +142,15 @@ def _wc(val):
     return 0
 
 
-def run_pipeline():
+def run_pipeline(mode: str = "arxiv", repo_slug: str | None = None):
     selected_paper = None
     active_node = "Pre-Graph/Ingestion"
 
     try:
-        selected_paper, raw_notes = prepare_next_paper()
+        if mode == "github":
+            selected_paper, raw_notes = prepare_github_repo(repo_slug=repo_slug)
+        else:
+            selected_paper, raw_notes = prepare_next_paper()
         app = build_graph()
 
         initial_state = {"raw_transcript": raw_notes, "selected_paper": selected_paper}
@@ -174,9 +179,14 @@ def run_pipeline():
         print("\n=== FINAL ARTICLE ===\n", result["polished_article"])
 
         save_and_preview_bundle(result, selected_paper, open_browser=True)
+        if mode == "github":
+            mark_repo_published(selected_paper, f"bundle_{selected_paper['arxiv_id']}.md")
+    except NoNewRepoError as msg:
+        print(f"\nℹ️  {msg}", flush=True)
+        sys.exit(0)
     except KeyboardInterrupt:
         print("\n\n 🛑 Pipeline interrupted by user.", flush=True)
-        reset_paper_to_pending(selected_paper)
+        reset_repo_to_pending(selected_paper) if mode == "github" else reset_paper_to_pending(selected_paper)
         sys.exit(0)
     except Exception as e:
         paper_id = selected_paper["arxiv_id"] if selected_paper else "N/A"
@@ -185,9 +195,14 @@ def run_pipeline():
         print(f"   Paper ID : {paper_id}", flush=True)
         print(f"   Reason   : {str(e).splitlines()[0][:200]}", flush=True)
         print("=" * 70, flush=True)
-        reset_paper_to_pending(selected_paper)
+        reset_repo_to_pending(selected_paper) if mode == "github" else reset_paper_to_pending(selected_paper)
         sys.exit(1)
 
 
 if __name__ == "__main__":
-    run_pipeline()
+    parser = argparse.ArgumentParser(description="PublishAgency Content Pipeline")
+    parser.add_argument("--mode", choices=["arxiv", "github"], default="arxiv", help="Pipeline source mode")
+    parser.add_argument("--repo", type=str, default=None, help="GitHub repo slug (owner/name) or URL when --mode github")
+    args = parser.parse_args()
+    run_pipeline(mode=args.mode, repo_slug=args.repo)
+

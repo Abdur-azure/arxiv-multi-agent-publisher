@@ -90,28 +90,92 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
     review_skills = _load_skills_for_stage("review")
     repurpose_skills = _load_skills_for_stage("repurpose")
 
+    is_github = bool(paper.get("repo_full_name"))
+    gh_skill = _load_file(CLAUDE_BLOG_DIR / "skills/github-repo-teardown/SKILL.md") if is_github else ""
+
     # STAGE 1: blog-researcher + research/outline/brief skills
-    research_prompt = (
-        f"{researcher_rules}\n\n"
-        f"## ACTIVE RESEARCH & OUTLINE SKILLS\n{research_skills}\n\n"
-        f"Analyze the arXiv paper below and produce a structured Research Brief & Answer-First Outline:\n"
-        f"1. Core answer/takeaway in 2 sentences.\n"
-        f"2. Every quantitative benchmark, ablation table figure, latency/cost trade-off, and failure mode.\n"
-        f"3. Exact data series for a quantitative comparison chart.\n"
-        f"4. Exact system components & data flows for an architecture diagram.\n\n"
-        f"Paper: {title} (arXiv:{arxiv_id})\n{raw_notes}"
-    )
+    if is_github:
+        research_prompt = (
+            f"{researcher_rules}\n\n"
+            f"## ACTIVE GITHUB REPO TEARDOWN SKILL\n{gh_skill}\n\n"
+            f"Analyze this GitHub repository and produce a structured Research Brief divided into:\n"
+            f"1. ZONE 1 (ANONYMIZED — DO NOT INCLUDE REPO NAME, OWNER, OR URL): Problem hook, why existing workflows break, "
+            f"architecture components for `[DIAGRAM: architecture]`, benchmark/trade-off numbers for `[CHART: benchmarks]`, and 3 production use cases.\n"
+            f"2. ZONE 2 (GATED STARTER GUIDE): Clean rewritten setup instructions from README.md, minimal runnable snippet, "
+            f"2-3 real setup gotchas from the manifest/tree, and the exact GitHub URL ({paper.get('url')}), stars, language, and license.\n\n"
+            f"{raw_notes}"
+        )
+    else:
+        research_prompt = (
+            f"{researcher_rules}\n\n"
+            f"## ACTIVE RESEARCH & OUTLINE SKILLS\n{research_skills}\n\n"
+            f"Analyze the arXiv paper below and produce a structured Research Brief & Answer-First Outline:\n"
+            f"1. Core answer/takeaway in 2 sentences.\n"
+            f"2. Every quantitative benchmark, ablation table figure, latency/cost trade-off, and failure mode.\n"
+            f"3. Exact data series for a quantitative comparison chart.\n"
+            f"4. Exact system components & data flows for an architecture diagram.\n\n"
+            f"Paper: {title} (arXiv:{arxiv_id})\n{raw_notes}"
+        )
     research_brief = get_text_content(lite_llm.invoke(research_prompt))
 
-    # STAGE 2: blog-writer + write/chart/persona/style skills + VOICE.md
-    draft_prompt = (
-        f"{writer_rules}\n\n"
-        f"## ACTIVE WRITING & VISUAL SKILLS\n{write_skills}\n\n"
-        f"## EDITORIAL VOICE (STYLE ONLY — ZERO TOPIC BLEED)\n{voice_rules}\n\n"
-        f"Write a comprehensive, practitioner-grade article using the Research Brief below. "
-        f"STRICTLY follow the 6-part H2 layout and `[DIAGRAM: architecture]` / `[CHART: benchmarks]` placements defined in VOICE.md.\n\n"
-        f"Research Brief:\n{research_brief}"
-    )
+    # STAGE 2: Select rotating editorial archetype + blog-writer + write/chart/persona/style skills + VOICE.md
+    if is_github:
+        draft_prompt = (
+            f"## ACTIVE GITHUB REPO TEARDOWN SKILL (MANDATORY TWO-ZONE PAYWALL STRUCTURE)\n{gh_skill}\n\n"
+            f"## EDITORIAL VOICE & STRICT ANTI-SLOP RULES\n{voice_rules}\n\n"
+            f"Write a sharp, grounded 'GitHub Repo of the Day' issue using ONLY facts from the Research Brief below.\n"
+            f"MANDATORY RULES:\n"
+            f"1. NO FAKE STORIES OR MELODRAMA: Never invent fictional anecdotes ('Three weeks of work vaporized...'). Start with a real, concrete technical bottleneck.\n"
+            f"2. EXACT VISUAL PLACEHOLDERS: Write the exact literal strings `[DIAGRAM: architecture]` and `[CHART: benchmarks]` on their own lines inside Zone 1 (do NOT add descriptive text inside the brackets).\n"
+            f"3. REAL NUMBERS ONLY: The comparison table and `[CHART: benchmarks]` must use ONLY real numbers from the repository/README (never invent fake hour estimates).\n"
+            f"4. ZERO LEAKS IN ZONE 1: Everything ABOVE `<!-- SUBSTACK_PAYWALL -->` must NEVER mention '{paper.get('repo_name')}', '{paper.get('repo_owner')}', or 'github.com'.\n"
+            f"5. PAYWALL PLACEMENT: Place `<!-- SUBSTACK_PAYWALL -->` on its own line right before `## Subscriber Quickstart & Repository Access`, with the rewritten README starter guide and GitHub link ONLY below it.\n\n"
+            f"Research Brief:\n{research_brief}"
+        )
+    else:
+        archetypes = [
+            (
+                "ARCHETYPE 1: THE FAILURE POST-MORTEM",
+                "1) Open with a concrete production failure scenario where current systems break down (no 'Stop relying on...' lecture).\n"
+                "2) H2 #1 (topic-specific): Dissect why naive fixes and prompt/heuristic workarounds fail under load.\n"
+                "3) H2 #2 (topic-specific): Place `[DIAGRAM: architecture]` first, then walk through how the paper's mechanism fixes the root cause.\n"
+                "4) H2 #3 (topic-specific): Place `[CHART: benchmarks]` first, then audit the numbers and what still breaks at the edges."
+            ),
+            (
+                "ARCHETYPE 2: THE BENCHMARK TEARDOWN",
+                "1) Lead immediately with the single most surprising empirical delta from the paper and question whether it holds up.\n"
+                "2) H2 #1 (topic-specific): Place `[CHART: benchmarks]` first, audit the baseline setup, and break down the latency/cost table.\n"
+                "3) H2 #2 (topic-specific): Place `[DIAGRAM: architecture]` first, then reverse-engineer the exact architectural change driving the speedup.\n"
+                "4) H2 #3 (topic-specific): Call out where the gains disappear (hardware limits, overhead, or narrow evals) and who should skip it."
+            ),
+            (
+                "ARCHETYPE 3: THE CONTRARIAN SHIFT",
+                "1) State the widely accepted engineering rule everyone follows—and show the exact experiment in this paper that disproves it.\n"
+                "2) H2 #1 (topic-specific): Explain the hidden cost of the conventional approach using verbatim evidence from the paper.\n"
+                "3) H2 #2 (topic-specific): Place `[DIAGRAM: architecture]` first, then map out the new mental model and system flow.\n"
+                "4) H2 #3 (topic-specific): Place `[CHART: benchmarks]` first, compare old vs. new regimes, and give a crisp adoption rule."
+            ),
+            (
+                "ARCHETYPE 4: THE BUILDER'S FIELD NOTE",
+                "1) Open with a direct architectural verdict: if you are shipping this class of system today, what changes because of this paper.\n"
+                "2) H2 #1 (topic-specific): Place `[DIAGRAM: architecture]` first, then trace the pipeline end-to-end like a design doc review.\n"
+                "3) H2 #2 (topic-specific): Place `[CHART: benchmarks]` first, highlighting the real-world latency/memory/accuracy trade-offs.\n"
+                "4) H2 #3 (topic-specific): Detail integration gotchas, operational complexity, and a 3-point ship/no-ship checklist."
+            ),
+        ]
+        arch_name, arch_flow = archetypes[sum(ord(c) for c in arxiv_id) % len(archetypes)]
+
+        draft_prompt = (
+            f"{writer_rules}\n\n"
+            f"## ACTIVE WRITING & VISUAL SKILLS\n{write_skills}\n\n"
+            f"## EDITORIAL VOICE (STYLE ONLY — ZERO TOPIC BLEED)\n{voice_rules}\n\n"
+            f"## ASSIGNED EDITORIAL STRUCTURE FOR THIS ISSUE: {arch_name}\n{arch_flow}\n\n"
+            f"Write a comprehensive, practitioner-grade article using the Research Brief below. "
+            f"Use domain-specific H2 headings tailored to this paper (never generic boilerplate headings), "
+            f"and keep `[DIAGRAM: architecture]` and `[CHART: benchmarks]` placed exactly as instructed above.\n\n"
+            f"Research Brief:\n{research_brief}"
+        )
+
     draft = get_text_content(flash_llm.invoke(draft_prompt))
 
     # STAGE 3: blog-seo + seo/geo/schema skills
@@ -167,32 +231,67 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
     if temp_md.exists():
         temp_md.unlink()
 
+    # STAGE 4.1: Dedicated Anti-Slop & Cadence Rewrite Pass
+    antislop_prompt = (
+        f"## EDITORIAL VOICE & ANTI-SLOP RULES\n{voice_rules}\n\n"
+        f"Rewrite the prose of this draft to eliminate every trace of AI writing slop while preserving 100% of the "
+        f"technical facts, numbers, Markdown tables, `>` blockquotes, H1/H2 headings, and `[DIAGRAM: ...]` / `[CHART: ...]` tags:\n"
+        f"1. Delete any 'it's not X, it's Y' or 'isn't just X—it's Y' contrast constructions.\n"
+        f"2. Replace any 'Stop <verb>ing...' lecture sentences with direct, concrete engineering observations.\n"
+        f"3. Vary sentence lengths sharply (mix 4-word punches with 25-word technical explanations) and use natural contractions.\n"
+        f"4. Return ONLY the rewritten Markdown article—no preamble or commentary.\n\n"
+        f"Draft:\n{draft}"
+    )
+    rewritten = get_text_content(flash_llm.invoke(antislop_prompt)).strip()
+    if len(rewritten) > len(draft) * 0.65:
+        draft = rewritten
+
     # STAGE 4.2: Deterministic offline token/burstiness pass (0 LLM calls)
     draft = apply_deterministic_humanizer(draft)
 
-    # STAGE 4.5: Generate Matplotlib Benchmark Chart + Excalidraw Architecture Diagram
+    # STAGE 4.3: Deterministic Zone 1 Anonymization Guard for GitHub Repo of the Day
+    if is_github and "<!-- SUBSTACK_PAYWALL -->" in draft:
+        zone1, zone2 = draft.split("<!-- SUBSTACK_PAYWALL -->", 1)
+        for leak_term in filter(None, [paper.get("repo_full_name"), paper.get("repo_name"), paper.get("repo_owner")]):
+            if len(leak_term) >= 3:
+                zone1 = re.sub(rf"\b{re.escape(leak_term)}\b", "this open-source engine", zone1, flags=re.IGNORECASE)
+        zone1 = re.sub(r"https?://github\.com/[^\s)\]]+", "[link behind paywall]", zone1, flags=re.IGNORECASE)
+        draft = f"{zone1}<!-- SUBSTACK_PAYWALL -->{zone2}"
+
+    # STAGE 4.5: Normalize visual placeholders & inject Matplotlib Chart + Architecture Diagram inline
+    draft = re.sub(r"\[DIAGRAM:[^\]]+\]", "[DIAGRAM: architecture]", draft, count=1, flags=re.IGNORECASE)
+    draft = re.sub(r"\[CHART:[^\]]+\]", "[CHART: benchmarks]", draft, count=1, flags=re.IGNORECASE)
     draft = generate_and_inject_visuals(safe_id, title, research_brief, draft)
 
-    # STAGE 4.6: Generate Narrated Manim Explainer Video (.mp4) + 2-Host Podcast (.mp3)
-    video_filename = generate_explainer_video(safe_id, title, research_brief)
+    # STAGE 4.6: Generate Narrated 30s Explainer Video (.mp4) + 2-Host Podcast (.mp3)
+    video_filename = generate_explainer_video(safe_id, title, draft)
     podcast_filename = generate_podcast_episode(safe_id, title, research_brief)
 
     
     # STAGE 5: /blog repurpose + v2.0 social & community skills -> Multi-channel pack + 3 Substack Notes
+    leak_guard_note = (
+        f"CRITICAL: NEVER mention '{paper.get('repo_name')}', '{paper.get('repo_owner')}', or 'github.com' in ANY Note or social post—keep the curiosity gap intact so readers visit the Substack post."
+        if is_github else ""
+    )
+    source_link_rule = (
+        "link ONLY `[Substack Post Link]` in the top comment (do NOT leak the GitHub URL)."
+        if is_github else f"link ONLY `https://arxiv.org{arxiv_id}` (zero Substack promo)."
+    )
     repurpose_prompt = (
         f"## ACTIVE SOCIAL & COMMUNITY SKILLS\n{repurpose_skills}\n\n"
         f"## EDITORIAL VOICE (STYLE ONLY — ZERO TOPIC BLEED)\n{voice_rules}\n\n"
-        f"Repurpose this finalized article into ready-to-copy posts:\n\n"
+        f"{leak_guard_note}\n"
+        f"Repurpose this finalized article into ready-to-copy posts (never start with 'Stop using...' or 'It's not X, it's Y'):\n\n"
         f"### PART A: SUBSTACK NOTES (3 STANDALONE TAKES TO SCHEDULE OVER 3 DAYS)\n"
         f"Write 3 distinct Substack Notes (2-4 punchy sentences each, blunt staff-engineer voice, zero hashtags, "
         f"zero links, and never start with 'In my latest post' or 'I just published'). Put each Note inside a clean fenced text block so it can be copy-pasted directly:\n"
-        f"- **Note 1 (Contrarian Take — Day 1, pair with `assets/arch_{safe_id}.png`):** Call out a common engineering myth or naive baseline that the paper's numbers disprove.\n"
+        f"- **Note 1 (Contrarian Take — Day 1, pair with `assets/arch_{safe_id}.png`):** Call out a common engineering myth or naive baseline that the findings disprove.\n"
         f"- **Note 2 (Production Reality Check — Day 2, pair with `assets/chart_{safe_id}.png`):** Highlight the hidden latency/cost trade-off or failure mode teams hit in production.\n"
         f"- **Note 3 (Open Engineering Question — Day 3, text-only):** Pose a sharp architectural trade-off question to spark debate in the replies.\n\n"
         f"### PART B: OTHER CHANNELS\n"
-        f"1) **X Standalone Media Post:** Attach `assets/chart_{safe_id}.png` or `assets/explainer_{safe_id}.mp4`; ZERO links in main tweet, put the post link in the self-reply.\n"
-        f"2) **Reddit Technical Image Post + Top Comment:** Upload `assets/chart_{safe_id}.png`; link ONLY `https://arxiv.org{arxiv_id}` (zero Substack promo).\n"
-        f"3) **LinkedIn Post:** Practitioner breakdown ending with a placeholder for the post link.\n\n"
+        f"1) **X Standalone Media Post:** Attach `assets/chart_{safe_id}.png` or `assets/explainer_{safe_id}.mp4`; ZERO links in main tweet, put the Substack link in the self-reply.\n"
+        f"2) **Reddit Technical Image Post + Top Comment:** Upload `assets/chart_{safe_id}.png`; {source_link_rule}\n"
+        f"3) **LinkedIn Post:** Practitioner breakdown ending with a placeholder for the Substack link.\n\n"
         f"Article:\n{draft}"
     )
     social_pack = get_text_content(lite_llm.invoke(repurpose_prompt))

@@ -81,6 +81,11 @@ def push_to_substack_draft(
                         post.from_markdown(f"*{alt_text}*")
                 continue
 
+            # Substack Paywall Divider (gates Zone 2 Starter Guide + Repo Link)
+            if "<!-- SUBSTACK_PAYWALL -->" in chunk:
+                post.add({"type": "paywall"})
+                continue
+
             # Headings (H1/H2/H3)
             if chunk.startswith("### "):
                 post.add({"type": "heading", "level": 3, "content": [{"content": chunk[4:].strip(), "type": "text"}]})

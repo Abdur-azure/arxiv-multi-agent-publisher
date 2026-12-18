@@ -157,7 +157,7 @@ def _build_explainer_scene_html(title: str, storyboard: dict, research_brief: st
     shots = storyboard["shots"][:4]
     narration_text = " ".join(str(s.get("narration") or "").strip() for s in shots).strip()
 
-        # Stretch template duration to a strict 30.0s timeline and dynamically inject paper headlines/captions
+    # Stretch template duration to a strict 30.0s timeline and dynamically inject paper headlines/captions
     orig_dur_m = re.search(r"\bduration\s*:\s*(\d+(?:\.\d+)?)", html)
     orig_dur = float(orig_dur_m.group(1)) if orig_dur_m else 22.0
     html = re.sub(r"\bduration\s*:\s*\d+(?:\.\d+)?", "duration: 30", html, count=1)
@@ -428,7 +428,8 @@ def generate_explainer_video(safe_id: str, title: str, research_brief: str) -> s
 
     try:
         storyboard = _generate_film_storyboard(title, research_brief)
-        ok = _render_via_explainer_skill(safe_id, title, storyboard, final_mp4, work_dir, research_brief)
+        use_3d = os.getenv("USE_3D_EXPLAINER", "true").strip().lower() in ("1", "true", "yes")
+        ok = _render_via_explainer_skill(safe_id, title, storyboard, final_mp4, work_dir, research_brief) if use_3d else False
         if not ok:
             ok = _render_via_pillow_fallback(storyboard, final_mp4, work_dir, ffmpeg_bin)
 
