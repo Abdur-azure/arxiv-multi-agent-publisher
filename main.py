@@ -142,7 +142,14 @@ def _wc(val):
     return 0
 
 
-def run_pipeline(mode: str = "arxiv", repo_slug: str | None = None):
+def run_pipeline(
+    mode: str = "arxiv",
+    repo_slug: str | None = None,
+    skip_media: bool = False,
+    dry_run: bool = False,
+):
+    config.SKIP_MEDIA = skip_media
+    config.DRY_RUN = dry_run
     selected_paper = None
     active_node = "Pre-Graph/Ingestion"
 
@@ -179,8 +186,8 @@ def run_pipeline(mode: str = "arxiv", repo_slug: str | None = None):
         print("\n=== FINAL ARTICLE ===\n", result["polished_article"])
         print("\n=== X THREAD TEXT ===\n", result["x_thread_text"])
 
-        save_and_preview_bundle(result, selected_paper, open_browser=True)
-        if mode == "github":
+        save_and_preview_bundle(result, selected_paper, open_browser=not dry_run)
+        if mode == "github" and not dry_run:
             mark_repo_published(selected_paper, f"bundle_{selected_paper['arxiv_id']}.md")
     except NoNewRepoError as msg:
         print(f"\nℹ️  {msg}", flush=True)
@@ -204,6 +211,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="PublishAgency Content Pipeline")
     parser.add_argument("--mode", choices=["arxiv", "github"], default="arxiv", help="Pipeline source mode")
     parser.add_argument("--repo", type=str, default=None, help="GitHub repo slug (owner/name) or URL when --mode github")
+    parser.add_argument("--skip-media", action="store_true", help="Skip explainer video and podcast generation")
+    parser.add_argument("--dry-run", action="store_true", help="Skip Substack draft upload, queue updates, and auto-opening browser")
     args = parser.parse_args()
-    run_pipeline(mode=args.mode, repo_slug=args.repo)
+    run_pipeline(mode=args.mode, repo_slug=args.repo, skip_media=args.skip_media, dry_run=args.dry_run)
 

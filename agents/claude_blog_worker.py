@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+import config
 from config import flash_llm, lite_llm, reflection_llm, get_text_content
 from podcast_generator import generate_podcast_episode
 from state import ContentPipelineState
@@ -287,8 +288,13 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
     draft = generate_and_inject_visuals(safe_id, title, research_brief, draft)
 
     # STAGE 4.6: Generate Narrated 30s Explainer Video (.mp4) + 2-Host Podcast (.mp3)
-    video_filename = generate_explainer_video(safe_id, title, draft)
-    podcast_filename = generate_podcast_episode(safe_id, title, research_brief)
+    if config.SKIP_MEDIA:
+        print("⏭️  [Stage 4.6] Skipping video and podcast generation (--skip-media).", flush=True)
+        video_filename = None
+        podcast_filename = None
+    else:
+        video_filename = generate_explainer_video(safe_id, title, draft)
+        podcast_filename = generate_podcast_episode(safe_id, title, research_brief)
 
     
     # STAGE 5: /blog repurpose + v2.0 social & community skills -> Multi-channel pack + 3 Substack Notes

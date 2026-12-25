@@ -1,7 +1,10 @@
+import hashlib
+import json
 import os
 import re
 import socket
 import time
+from pathlib import Path
 
 _orig_getaddrinfo = socket.getaddrinfo
 socket.getaddrinfo = lambda *args, **kwargs: [
@@ -13,6 +16,7 @@ from datetime import datetime
 from typing import Literal, Any, List
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
+from langchain_core.messages import AIMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 load_dotenv(override=True)
@@ -24,8 +28,16 @@ if not GEMINI_KEY:
 os.environ["GEMINI_API_KEY"] = GEMINI_KEY
 
 USE_CLAUDE_BLOG = os.getenv("USE_CLAUDE_BLOG", "true").lower() == "true"
+SKIP_MEDIA = False
+DRY_RUN = False
 
+CACHE_DIR = Path(".cache")
 _PROMPT_CACHE = {}
+
+
+def _cache_file(model: str, prompt: str) -> Path:
+    digest = hashlib.sha256(f"{model}\n{prompt}".encode("utf-8")).hexdigest()
+    return CACHE_DIR / f"{digest}.json"
 CURRENT_AGENT: ContextVar[str] = ContextVar("CURRENT_AGENT", default="Pre-Graph/Triage")
 LAST_ACTIVE_AGENT: str = "Pre-Graph/Triage"
 
@@ -65,9 +77,20 @@ class CachedGemini(ChatGoogleGenerativeAI):
             clean = input
 
         key = (self.model, clean)
-        if isinstance(clean, str) and key in _PROMPT_CACHE:
-            print(f"[{_ts()}] ⚡ CACHE HIT [{agent_name}] - 0 tokens", flush=True)
-            return _PROMPT_CACHE[key]
+        if isinstance(clean, str):
+            if key in _PROMPT_CACHE:
+                print(f"[{_ts()}] ⚡ CACHE HIT [{agent_name}] - 0 tokens", flush=True)
+                return _PROMPT_CACHE[key]
+            cache_path = _cache_file(self.model, clean)
+            if cache_path.exists():
+                try:
+                    cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                    msg = AIMessage(content=cached["content"])
+                    _PROMPT_CACHE[key] = msg
+                    print(f"[{_ts()}] ⚡ DISK CACHE HIT [{agent_name}] - 0 tokens", flush=True)
+                    return msg
+                except Exception:
+                    pass
 
         word_len = len(str(clean).split())
         wait_sec = 10.0 if word_len > 5000 else (6.0 if word_len > 3000 else 4.0)
@@ -104,6 +127,14 @@ class CachedGemini(ChatGoogleGenerativeAI):
                         ).strip()
                     if isinstance(clean, str):
                         _PROMPT_CACHE[key] = res
+                        try:
+                            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                            _cache_file(self.model, clean).write_text(
+                                json.dumps({"model": used_label, "content": res.content}, ensure_ascii=False),
+                                encoding="utf-8",
+                            )
+                        except Exception:
+                            pass
 
                     used_label = f"{candidate_model} (fallback)" if is_fallback else candidate_model
                     print(f"[{_ts()}] ✅ LLM DONE [{agent_name}] via {used_label} in {round(time.time() - t_req, 1)}s", flush=True)

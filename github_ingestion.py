@@ -2,7 +2,7 @@ import base64
 import json
 import os
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import pandas as pd
 import requests
@@ -105,7 +105,7 @@ def _sync_trending_repos(df: pd.DataFrame) -> pd.DataFrame:
 
     # 2. Fallback: High-momentum AI/agent repos created in the last 14 days
     if len(new_rows) < 5:
-        since = (datetime.utcnow() - timedelta(days=14)).strftime("%Y-%m-%d")
+        since = (datetime.now(timezone.utc) - timedelta(days=14)).strftime("%Y-%m-%d")
         resp = requests.get(
             f"{GH_API}/search/repositories",
             params={"q": f"created:>{since} (agent OR llm OR rag OR inference OR mcp) stars:>100", "sort": "stars", "order": "desc", "per_page": 20},

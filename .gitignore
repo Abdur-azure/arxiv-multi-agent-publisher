@@ -21,3 +21,4 @@ node_modules/
 publish/*
 !publish/.gitkeep
 .tmp/
+.cache/

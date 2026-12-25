@@ -7,6 +7,7 @@ import requests
 import markdown
 from typing import Dict, Any
 from ingestion import mark_paper_published
+import config
 from config import flash_llm, get_text_content
 from substack_publisher import push_to_substack_draft
 
@@ -55,8 +56,10 @@ def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, An
         f.write(result["polished_article"])
         f.write(f"\n\n---\n### Social Distribution Pack\n{result['social_distribution_pack']}")
 
-    if not selected_paper.get("repo_full_name"):
+    if not selected_paper.get("repo_full_name") and not config.DRY_RUN:
         mark_paper_published(selected_paper, bundle_filename)
+    elif config.DRY_RUN:
+        print("[Dry Run] Skipping queue update.", flush=True)
     print(f"\nSaved complete bundle to {bundle_filename}!", flush=True)
     print(f"=== FINAL DECISION: [{confidence} CONFIDENCE] — {result.get('autorater_critique')} ===", flush=True)
 
@@ -76,8 +79,11 @@ def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, An
     html_ready_md = _table_to_substack_bullets(html_ready_md)
 
     # Push private draft with uploaded chart/arch PNGs to Substack
-    substack_md = _table_to_substack_bullets(result["polished_article"])
-    push_to_substack_draft(substack_md, result.get("seo_metadata", {}), safe_id)
+    if config.DRY_RUN:
+        print("[Dry Run] Skipping Substack draft upload.", flush=True)
+    else:
+        substack_md = _table_to_substack_bullets(result["polished_article"])
+        push_to_substack_draft(substack_md, result.get("seo_metadata", {}), safe_id)
 
     html_ready_md += f"\n\n---\n\n## Copy-Paste Distribution & Substack Notes\n\n{result['social_distribution_pack']}"
     html_body = markdown.markdown(html_ready_md, extensions=["fenced_code"])
