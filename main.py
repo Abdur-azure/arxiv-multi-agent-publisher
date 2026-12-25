@@ -177,6 +177,7 @@ def run_pipeline(mode: str = "arxiv", repo_slug: str | None = None):
         print("=== SEO METADATA ===\n", json.dumps(result["seo_metadata"], indent=2))
         print("\n=== SOCIAL DISTRIBUTION PACK (LINKEDIN / REDDIT / X) ===\n", result["social_distribution_pack"])
         print("\n=== FINAL ARTICLE ===\n", result["polished_article"])
+        print("\n=== X THREAD TEXT ===\n", result["x_thread_text"])
 
         save_and_preview_bundle(result, selected_paper, open_browser=True)
         if mode == "github":

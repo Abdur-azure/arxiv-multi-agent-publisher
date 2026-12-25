@@ -50,4 +50,11 @@ class ContentPipelineState(TypedDict):
     autorater_critique: str    
     human_score: float
     ai_detection_report: str
+    x_thread_text: str
+    x_reply_to_id: str
+    x_published_ids: List[str]
+    x_reply_actions: List[Dict[str, Any]]
+
+    
+
 

@@ -31,6 +31,8 @@ LAST_ACTIVE_AGENT: str = "Pre-Graph/Triage"
 
 FALLBACK_MODELS: List[str] = [
     "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3-flash"
 ]
 
 PRIMARY_MODEL = FALLBACK_MODELS[0]  

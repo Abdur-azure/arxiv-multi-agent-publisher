@@ -1,3 +1,5 @@
+> **STRICT BOUNDARY:** Every example phrase, heading, or metric inside this file (e.g., `"12.4% drop"`, `"$42/session"`, `"768 LOC"`, `"3.11 ms Preflight Gate"`) is a formatting illustration only. NEVER copy, paraphrase, or reference any example number, phrase, or scenario from this guide in generated output.
+
 # Editorial Voice & Style Guide
 
 ## Persona & Attitude
