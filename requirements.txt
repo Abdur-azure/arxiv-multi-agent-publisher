@@ -4,7 +4,15 @@ openpyxl
 pypdf
 requests
 langgraph
+langchain-core
 langchain-google-genai
 pydantic
 python-dotenv
 ipykernel
+markdown
+Pillow
+edge-tts
+imageio-ffmpeg
+python-substack
+texthumanize
+transformers

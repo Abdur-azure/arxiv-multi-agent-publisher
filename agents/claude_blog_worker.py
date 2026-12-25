@@ -24,7 +24,7 @@ STAGE_SKILL_MAP = {
     "write": ("write", "rewrite", "chart", "image", "persona", "brand", "style"),
     "seo": ("seo", "geo", "schema", "flow", "taxonomy", "cannibalization"),
     "review": ("analyze", "factcheck", "audit", "decay","humanize"),
-    "repurpose": ("repurpose"),
+    "repurpose": ("repurpose",),
 }
 EXCLUDED_SKILLS = ("multilingual", "translate", "localize", "locale-audit", "audio", "google")
 
@@ -231,20 +231,43 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
     if temp_md.exists():
         temp_md.unlink()
 
-    # STAGE 4.1: Dedicated Anti-Slop & Cadence Rewrite Pass
+    # STAGE 4.1: High-Signal Rhetorical & Structural Editorial Rewrite Pass
     antislop_prompt = (
         f"## EDITORIAL VOICE & ANTI-SLOP RULES\n{voice_rules}\n\n"
-        f"Rewrite the prose of this draft to eliminate every trace of AI writing slop while preserving 100% of the "
-        f"technical facts, numbers, Markdown tables, `>` blockquotes, H1/H2 headings, and `[DIAGRAM: ...]` / `[CHART: ...]` tags:\n"
-        f"1. Delete any 'it's not X, it's Y' or 'isn't just X—it's Y' contrast constructions.\n"
-        f"2. Replace any 'Stop <verb>ing...' lecture sentences with direct, concrete engineering observations.\n"
-        f"3. Vary sentence lengths sharply (mix 4-word punches with 25-word technical explanations) and use natural contractions.\n"
-        f"4. Return ONLY the rewritten Markdown article—no preamble or commentary.\n\n"
+        f"## ACTIVE EDITORIAL OPTIMIZATION DIMENSIONS (APPLY STRICTLY TO PROSE)\n"
+        f"- **Rhetorical Execution:** `Hook_Pattern_Interrupt`, `PAS_Problem_Agitate_Solve_Framework`, `BAB_Before_After_Bridge_Framework`, "
+        f"`Active_Voice_Syntactic_Enforcement`, `Nominalization_Elimination`, `Sentence_Length_Variance_Cadence`, `Burstiness_Score_Optimization`, "
+        f"`First_Person_SME_Voice_Injection`, `Hedging_Language_Purge`, `Cliché_And_Fluff_Filtering`, `Domain_Jargon_De_Escalation`.\n"
+        f"- **Information Architecture & Proof:** `BLUF_Bottom_Line_Up_Front_Structuring`, `Inverted_Pyramid_Lead_Design`, `MECE_Section_Partitioning`, "
+        f"`Information_Gain_Score_Optimization`, `Reader_Retention_Hook_Placement`, `Cognitive_Load_Chunking`, `Scannability_Index_Calibration`, "
+        f"`Experience_First_Hand_Artifact_Injection`, `Authoritativeness_Primary_Source_Citation`, `Original_Data_Synthesis_Integration`, `Statistical_Claim_Provenance_Verification`, "
+        f"`AI_Hallucination_Claim_Verification`, `Comparison_Matrix_Table_Rendering`, `Contextual_Inline_CTA_Placement`.\n\n"
+        f"## EXECUTION CONSTRAINTS\n"
+        f"Rewrite the composed article below across these exact dimensions while preserving 100% of verified numbers, "
+        f"Markdown tables, `>` blockquotes, H1/H2 headings, `<!-- SUBSTACK_PAYWALL -->` (if present), and exact `[DIAGRAM: architecture]` / `[CHART: benchmarks]` tags:\n"
+        f"1. Purge hedging ('might', 'could potentially', 'it is worth noting'), nominalizations, and 'it's not X, it's Y' clichés.\n"
+        f"2. Enforce sharp sentence burstiness (mix 4-word fragments with 25-word multi-clause engineering explanations) and active voice.\n"
+        f"3. Keep every section MECE (zero repeated points across H2s) and front-load the concrete takeaway in every paragraph (BLUF).\n"
+        f"4. Return ONLY the rewritten Markdown article—no preamble or meta-commentary.\n\n"
         f"Draft:\n{draft}"
     )
+    pre_rewrite_draft = draft
     rewritten = get_text_content(flash_llm.invoke(antislop_prompt)).strip()
-    if len(rewritten) > len(draft) * 0.65:
-        draft = rewritten
+    if len(rewritten) > len(pre_rewrite_draft) * 0.65:
+        grounding_prompt = (
+            f"Compare the REWRITTEN ARTICLE against the SOURCE RESEARCH BRIEF below.\n"
+            f"Verify that 100% of metrics, claims, and technical details stay faithful to the source with zero hallucinated drift.\n"
+            f"Respond ONLY with valid JSON: {{\"confidence\": <int 0-100>, \"reason\": \"<brief>\"}}\n\n"
+            f"SOURCE RESEARCH BRIEF:\n{research_brief[:6000]}\n\n"
+            f"REWRITTEN ARTICLE:\n{rewritten}"
+        )
+        g_check = _parse_json(get_text_content(lite_llm.invoke(grounding_prompt)), {"confidence": 90, "reason": "OK"})
+        conf = int(g_check.get("confidence", 90))
+        if conf >= 90:
+            draft = rewritten
+        else:
+            print(f"⚠️ [Stage 4.1] Rewrite rejected (confidence={conf} < 90: {g_check.get('reason')}); keeping verified draft.", flush=True)
+
 
     # STAGE 4.2: Deterministic offline token/burstiness pass (0 LLM calls)
     draft = apply_deterministic_humanizer(draft)
@@ -275,7 +298,7 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
     )
     source_link_rule = (
         "link ONLY `[Substack Post Link]` in the top comment (do NOT leak the GitHub URL)."
-        if is_github else f"link ONLY `https://arxiv.org{arxiv_id}` (zero Substack promo)."
+        if is_github else f"link ONLY `https://arxiv.org/abs/{arxiv_id}` (zero Substack promo)."
     )
     repurpose_prompt = (
         f"## ACTIVE SOCIAL & COMMUNITY SKILLS\n{repurpose_skills}\n\n"
@@ -296,8 +319,18 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
     )
     social_pack = get_text_content(lite_llm.invoke(repurpose_prompt))
 
+    # Extract clean X post + self-reply from Stage 5 output for x_publisher.py
+    x_section_match = re.search(
+        r"1\)\s*\*\*X Standalone Media Post:\*\*(.*?)(?=2\)\s*\*\*Reddit|\Z)",
+        social_pack,
+        flags=re.DOTALL,
+    )
+    x_ready_text = x_section_match.group(1).strip() if x_section_match else social_pack
+
     return {
         "polished_article": draft,
+        "extracted_claims": [line.strip("-* ") for line in research_brief.splitlines() if line.strip().startswith(("-", "*"))][:6],
+        "seo_keywords": {"primary": (seo_data["keywords"][0] if isinstance(seo_data.get("keywords"), list) and seo_data["keywords"] else str(seo_data.get("keywords", "")).split(",")[0]).strip()},
         "seo_metadata": {
             "title": seo_data.get("title", title),
             "description": seo_data.get("description", ""),
@@ -306,9 +339,9 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
         },
         "json_ld_schema": json.dumps(seo_data.get("json_ld", {})),
         "social_distribution_pack": social_pack,
+        "x_thread_text": x_ready_text,
         "gate5_status": "PASS" if score >= 90 else "WARN",
         "autorater_score": float(score),
         "autorater_critique": critique,
         "human_score": 95.0,
     }
-

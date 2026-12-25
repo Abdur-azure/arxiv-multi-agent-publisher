@@ -51,46 +51,89 @@ def _save_repo_df(df: pd.DataFrame) -> None:
     df.to_excel(REPO_EXCEL_PATH, index=False, engine="openpyxl")
 
 
+def _fetch_daily_trending_slugs() -> list[str]:
+    """Scrapes today's live GitHub Trending page (since=daily) for trending owner/repo slugs."""
+    slugs: list[str] = []
+    for url in (
+        "https://github.com/trending?since=daily",
+        "https://github.com/trending/python?since=daily",
+        "https://github.com/trending/typescript?since=daily",
+        "https://github.com/trending/rust?since=daily",
+    ):
+        try:
+            r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+            if r.status_code != 200:
+                continue
+            for m in re.finditer(r'<h2[^>]*class="[^"]*lh-condensed[^"]*"[^>]*>.*?href="/([^/"]+/[^/"]+)"', r.text, re.DOTALL):
+                slug = m.group(1).strip()
+                if slug and slug not in slugs and not slug.startswith(("trending", "sponsors", "login")):
+                    slugs.append(slug)
+        except Exception:
+            continue
+    return slugs[:20]
+
+
 def _sync_trending_repos(df: pd.DataFrame) -> pd.DataFrame:
-    """Fetches trending AI/systems repos and appends unseen ones to source/github_repos_queue.xlsx."""
+    """Fetches today's trending repos (live Trending + API fallback) and appends unseen ones to source/github_repos_queue.xlsx."""
     seen = {name.lower() for name in df["repo_full_name"].tolist() if name}
-    since = (datetime.utcnow() - timedelta(days=30)).strftime("%Y-%m-%d")
     today_str = datetime.now().strftime("%Y-%m-%d")
-    queries = [
-        f"created:>{since} (agent OR llm OR rag OR inference OR compiler) stars:>150",
-        f"pushed:>{since} topic:ai-agents stars:>500",
-    ]
     new_rows = []
-    for q in queries:
+
+    # 1. Primary: Today's live GitHub Trending repos (since=daily)
+    for slug in _fetch_daily_trending_slugs():
+        if slug.lower() in seen:
+            continue
+        resp = requests.get(f"{GH_API}/repos/{slug}", headers=_github_headers(), timeout=15)
+        if resp.status_code != 200:
+            continue
+        item = resp.json()
+        full_name = item.get("full_name", slug)
+        if full_name.lower() in seen or item.get("fork"):
+            continue
+        seen.add(full_name.lower())
+        new_rows.append({
+            "repo_full_name": full_name,
+            "url": item.get("html_url", f"https://github.com/{full_name}"),
+            "stars": str(item.get("stargazers_count", 0)),
+            "language": item.get("language") or "Multi-language",
+            "license": (item.get("license") or {}).get("spdx_id") or "See repository",
+            "description": " ".join((item.get("description") or "").split()),
+            "fetched_date": today_str,
+            "status": "Pending",
+            "output_bundle": "",
+        })
+
+    # 2. Fallback: High-momentum AI/agent repos created in the last 14 days
+    if len(new_rows) < 5:
+        since = (datetime.utcnow() - timedelta(days=14)).strftime("%Y-%m-%d")
         resp = requests.get(
             f"{GH_API}/search/repositories",
-            params={"q": q, "sort": "stars", "order": "desc", "per_page": 25},
+            params={"q": f"created:>{since} (agent OR llm OR rag OR inference OR mcp) stars:>100", "sort": "stars", "order": "desc", "per_page": 20},
             headers=_github_headers(),
             timeout=20,
         )
-        if resp.status_code != 200:
-            continue
-        for item in resp.json().get("items", []):
-            full_name = item.get("full_name", "")
-            if not full_name or full_name.lower() in seen or item.get("fork"):
-                continue
-            seen.add(full_name.lower())
-            new_rows.append({
-                "repo_full_name": full_name,
-                "url": item.get("html_url", f"https://github.com{full_name}"),
-                "stars": str(item.get("stargazers_count", 0)),
-                "language": item.get("language") or "Multi-language",
-                "license": (item.get("license") or {}).get("spdx_id") or "See repository",
-                "description": " ".join((item.get("description") or "").split()),
-                "fetched_date": today_str,
-                "status": "Pending",
-                "output_bundle": "",
-            })
+        if resp.status_code == 200:
+            for item in resp.json().get("items", []):
+                full_name = item.get("full_name", "")
+                if not full_name or full_name.lower() in seen or item.get("fork"):
+                    continue
+                seen.add(full_name.lower())
+                new_rows.append({
+                    "repo_full_name": full_name,
+                    "url": item.get("html_url", f"https://github.com/{full_name}"),
+                    "stars": str(item.get("stargazers_count", 0)),
+                    "language": item.get("language") or "Multi-language",
+                    "license": (item.get("license") or {}).get("spdx_id") or "See repository",
+                    "description": " ".join((item.get("description") or "").split()),
+                    "fetched_date": today_str,
+                    "status": "Pending",
+                    "output_bundle": "",
+                })
 
     if new_rows:
         df = pd.concat([df, pd.DataFrame(new_rows)], ignore_index=True)
         _save_repo_df(df)
-        print(f"Synced {len(new_rows)} new GitHub repo(s) into {REPO_EXCEL_PATH}!", flush=True)
+        print(f"Synced {len(new_rows)} new trending GitHub repo(s) into {REPO_EXCEL_PATH}!", flush=True)
     return df
 
 
@@ -131,7 +174,7 @@ def prepare_github_repo(repo_slug: str | None = None) -> tuple[dict, str]:
         if existing.empty:
             new_row = pd.DataFrame([{
                 "repo_full_name": full_name,
-                "url": repo.get("html_url", f"https://github.com{full_name}"),
+                "url": repo.get("html_url", f"https://github.com/{full_name}"),
                 "stars": str(repo.get("stargazers_count", 0)),
                 "language": repo.get("language") or "Multi-language",
                 "license": (repo.get("license") or {}).get("spdx_id") or "See repository",
@@ -164,7 +207,7 @@ def prepare_github_repo(repo_slug: str | None = None) -> tuple[dict, str]:
 
     owner, repo_name = full_name.split("/", 1)
     safe_id = f"gh_{owner}_{repo_name}"
-    html_url = repo.get("html_url", f"https://github.com{full_name}")
+    html_url = repo.get("html_url", f"https://github.com/{full_name}")
     stars = repo.get("stargazers_count", 0)
     language = repo.get("language") or "Multi-language"
     license_name = (repo.get("license") or {}).get("spdx_id") or "See repository"

@@ -33,7 +33,7 @@ def _mermaid_to_base64_img(match) -> str:
     raw_mermaid = match.group(1).strip()
     b64 = base64.urlsafe_b64encode(raw_mermaid.encode("utf-8")).decode("ascii")
     try:
-        r = requests.get("https://mermaid.ink" + b64, timeout=15)
+        r = requests.get("https://mermaid.ink/img/" + b64, timeout=15)
         if r.status_code == 200:
             png_b64 = base64.b64encode(r.content).decode("ascii")
             return f"![System Architecture Diagram](data:image/png;base64,{png_b64})"
@@ -55,7 +55,8 @@ def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, An
         f.write(result["polished_article"])
         f.write(f"\n\n---\n### Social Distribution Pack\n{result['social_distribution_pack']}")
 
-    mark_paper_published(selected_paper, bundle_filename)
+    if not selected_paper.get("repo_full_name"):
+        mark_paper_published(selected_paper, bundle_filename)
     print(f"\nSaved complete bundle to {bundle_filename}!", flush=True)
     print(f"=== FINAL DECISION: [{confidence} CONFIDENCE] — {result.get('autorater_critique')} ===", flush=True)
 
