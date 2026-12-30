@@ -147,9 +147,20 @@ def run_pipeline(
     repo_slug: str | None = None,
     skip_media: bool = False,
     dry_run: bool = False,
+    free_tier: bool = False,
 ):
     config.SKIP_MEDIA = skip_media
     config.DRY_RUN = dry_run
+    if free_tier or config.FREE_TIER_MODE:
+        config.configure_models(free_tier=True)
+
+    # Day-2 Engagement Loop: post queued comments/Notes for any previously drafted post that is now live
+    try:
+        from substack_engager import flush_published_engagements
+        flush_published_engagements(dry_run=dry_run)
+    except Exception as eng_err:
+        print(f"⚠️ [Substack Engager] Flush check skipped: {eng_err}", flush=True)
+
     selected_paper = None
     active_node = "Pre-Graph/Ingestion"
 
@@ -213,6 +224,13 @@ if __name__ == "__main__":
     parser.add_argument("--repo", type=str, default=None, help="GitHub repo slug (owner/name) or URL when --mode github")
     parser.add_argument("--skip-media", action="store_true", help="Skip explainer video and podcast generation")
     parser.add_argument("--dry-run", action="store_true", help="Skip Substack draft upload, queue updates, and auto-opening browser")
+    parser.add_argument("--reels", action="store_true", help="Reels mode: top free Gemini API models + Edge TTS + Whisper + HyperFrames + FFmpeg")
     args = parser.parse_args()
-    run_pipeline(mode=args.mode, repo_slug=args.repo, skip_media=args.skip_media, dry_run=args.dry_run)
+    run_pipeline(
+        mode=args.mode,
+        repo_slug=args.repo,
+        skip_media=args.skip_media,
+        dry_run=args.dry_run,
+        free_tier=args.reels,
+    )
 

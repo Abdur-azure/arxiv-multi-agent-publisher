@@ -59,15 +59,17 @@ def _parse_json(raw_text: str, fallback: dict) -> dict:
 
 
 def _run_native_analyzer(md_path: Path) -> str:
-    """Runs claude-blog's deterministic Python analyzer script using the active .venv interpreter."""
+    """Runs claude-blog's deterministic MIT scripts (analyze_blog, cognitive_load, lint_prose)."""
     scripts_dir = CLAUDE_BLOG_DIR / "scripts"
     if not scripts_dir.exists():
         return ""
-    for script in sorted(scripts_dir.glob("*analyz*.py")):
-        proc = subprocess.run([sys.executable, str(script), str(md_path)], capture_output=True, text=True)
-        if proc.returncode == 0 and proc.stdout.strip():
-            return proc.stdout.strip()
-    return ""
+    reports: list[str] = []
+    for pattern in ("*analyz*.py", "*cognitive*.py", "*lint*.py"):
+        for script in sorted(scripts_dir.glob(pattern)):
+            proc = subprocess.run([sys.executable, str(script), str(md_path)], capture_output=True, text=True)
+            if proc.returncode == 0 and proc.stdout.strip():
+                reports.append(f"--- {script.name} ---\n{proc.stdout.strip()[:1800]}")
+    return "\n\n".join(reports)
 
 
 def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
@@ -270,8 +272,13 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
             print(f"⚠️ [Stage 4.1] Rewrite rejected (confidence={conf} < 90: {g_check.get('reason')}); keeping verified draft.", flush=True)
 
 
-    # STAGE 4.2: Deterministic offline token/burstiness pass (0 LLM calls)
+    # STAGE 4.2: Deterministic offline token/burstiness pass + strip LLM SEO/image placeholders
     draft = apply_deterministic_humanizer(draft)
+    draft = re.sub(r'^(?:meta\s+name=|title:\s*").*$', "", draft, flags=re.MULTILINE)
+    draft = re.sub(r"^\[IMAGE:[^\]]+\]\s*$", "", draft, flags=re.MULTILINE)
+    draft = re.sub(r"\[([^\]]+?)\s*→[^\]]*\]\(https?://example\.com/[^\)]+\)\s*\n?", "", draft)
+    draft = re.sub(r"\[([^\]]+)\]\(https?://example\.com/[^\)]+\)", r"\1", draft)
+    draft = re.sub(r"\n{3,}", "\n\n", draft).strip()
 
     # STAGE 4.3: Deterministic Zone 1 Anonymization Guard for GitHub Repo of the Day
     if is_github and "<!-- SUBSTACK_PAYWALL -->" in draft:
@@ -296,8 +303,19 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
         video_filename = generate_explainer_video(safe_id, title, draft)
         podcast_filename = generate_podcast_episode(safe_id, title, research_brief)
 
-    
     # STAGE 5: /blog repurpose + v2.0 social & community skills -> Multi-channel pack + 3 Substack Notes
+    try:
+        from hook_selector import select_top_hooks
+        ranked_hooks = select_top_hooks(title=title, summary=draft[:2500], channel="x_post", top_k=3)
+    except Exception:
+        ranked_hooks = []
+    hooks_context = (
+        f"\n## TOP 3 RHETORICALLY RANKED VIRAL HOOK TEMPLATES (MANDATORY: adapt these exact structures for the X Standalone Media Post and Substack Notes)\n"
+        f"{json.dumps(ranked_hooks, indent=2, ensure_ascii=False)}\n"
+        if ranked_hooks else ""
+    )
+    print(f"📣 [Stage 5] Generating Social Distribution Pack ({len(ranked_hooks)} ranked viral hooks injected)...", flush=True)
+
     leak_guard_note = (
         f"CRITICAL: NEVER mention '{paper.get('repo_name')}', '{paper.get('repo_owner')}', or 'github.com' in ANY Note or social post—keep the curiosity gap intact so readers visit the Substack post."
         if is_github else ""
@@ -309,6 +327,7 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
     repurpose_prompt = (
         f"## ACTIVE SOCIAL & COMMUNITY SKILLS\n{repurpose_skills}\n\n"
         f"## EDITORIAL VOICE (STYLE ONLY — ZERO TOPIC BLEED)\n{voice_rules}\n\n"
+        f"{hooks_context}\n"
         f"{leak_guard_note}\n"
         f"Repurpose this finalized article into ready-to-copy posts (never start with 'Stop using...' or 'It's not X, it's Y'):\n\n"
         f"### PART A: SUBSTACK NOTES (3 STANDALONE TAKES TO SCHEDULE OVER 3 DAYS)\n"
@@ -317,21 +336,38 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
         f"- **Note 1 (Contrarian Take — Day 1, pair with `assets/arch_{safe_id}.png`):** Call out a common engineering myth or naive baseline that the findings disprove.\n"
         f"- **Note 2 (Production Reality Check — Day 2, pair with `assets/chart_{safe_id}.png`):** Highlight the hidden latency/cost trade-off or failure mode teams hit in production.\n"
         f"- **Note 3 (Open Engineering Question — Day 3, text-only):** Pose a sharp architectural trade-off question to spark debate in the replies.\n\n"
-        f"### PART B: OTHER CHANNELS\n"
-        f"1) **X Standalone Media Post:** Attach `assets/chart_{safe_id}.png` or `assets/explainer_{safe_id}.mp4`; ZERO links in main tweet, put the Substack link in the self-reply.\n"
-        f"2) **Reddit Technical Image Post + Top Comment:** Upload `assets/chart_{safe_id}.png`; {source_link_rule}\n"
-        f"3) **LinkedIn Post:** Practitioner breakdown ending with a placeholder for the Substack link.\n\n"
+        f"### PART B: 3 READY-TO-PASTE X POSTS (FREE ACCOUNT — STRICTLY UNDER 265 CHARACTERS EACH, ZERO URLS)\n"
+        f"Write 3 standalone X posts modeled directly on the 3 ranked hook templates above. "
+        f"CRITICAL RULES FOR ALL 3 X POSTS: (a) Strictly <= 265 characters each so they fit a free X account; "
+        f"(b) ZERO links or URLs anywhere; (c) Put each post inside its own ```text block paired with its generated media file:\n"
+        f"- **X Post 1 (Hook #1 — Attach `assets/chart_{safe_id}.png`):**\n"
+        f"- **X Post 2 (Hook #2 — Attach `assets/arch_{safe_id}.png`):**\n"
+        f"- **X Post 3 (Hook #3 — Attach `assets/explainer_{safe_id}.mp4`):**\n\n"
+        f"### PART C: OTHER CHANNELS\n"
+        f"1) **Reddit Technical Image Post + Top Comment:** Upload `assets/chart_{safe_id}.png`; {source_link_rule}\n"
+        f"2) **LinkedIn Post:** Practitioner breakdown ending with a placeholder for the Substack link.\n\n"
         f"Article:\n{draft}"
     )
     social_pack = get_text_content(lite_llm.invoke(repurpose_prompt))
 
-    # Extract clean X post + self-reply from Stage 5 output for x_publisher.py
+    # Deterministically strip any stray URLs and enforce <=275 char free-tier limit inside ```text blocks of Part B
+    def _enforce_x_limits(match: re.Match) -> str:
+        part_b = match.group(0)
+        def _trim_block(bm: re.Match) -> str:
+            txt = re.sub(r"https?://\S+", "", bm.group(1)).strip()
+            if len(txt) > 275:
+                txt = txt[:272].rsplit(" ", 1)[0].rstrip(",;:") + "."
+            return f"```text\n{txt}\n```"
+        return re.sub(r"```text\s*(.*?)\s*```", _trim_block, part_b, flags=re.DOTALL)
+
+    social_pack = re.sub(r"### PART B:.*?(?=### PART C:|\Z)", _enforce_x_limits, social_pack, flags=re.DOTALL)
+
     x_section_match = re.search(
-        r"1\)\s*\*\*X Standalone Media Post:\*\*(.*?)(?=2\)\s*\*\*Reddit|\Z)",
+        r"### PART B:.*?(?=### PART C:|\Z)",
         social_pack,
         flags=re.DOTALL,
     )
-    x_ready_text = x_section_match.group(1).strip() if x_section_match else social_pack
+    x_ready_text = x_section_match.group(0).strip() if x_section_match else social_pack
 
     return {
         "polished_article": draft,

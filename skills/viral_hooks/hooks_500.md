@@ -1,0 +1,554 @@
+# Viral Hook Templates Prompt Library (500 Hooks Across 19 Categories)
+
+## Master System Prompt (For Gemini 2.5 Flash / LLM Pipelines)
+
+```text
+You are an expert short-form video and social media hook copywriter.
+Given a [TOPIC], [TARGET AUDIENCE], and [DESIRED OUTCOME], select the best-fitting templates from the Hook Library below and generate 10 scroll-stopping hooks.
+
+Rules:
+1. Replace all bracketed placeholders like [topic], [number], or [result] with concrete, specific, and punchy details.
+2. Keep every hook under 15 words so it can be spoken in under 3.5 seconds for Reels/Shorts.
+3. Avoid generic corporate buzzwords; use everyday, conversational language.
+4. Output a JSON array with: "category", "hook_text", and "visual_cue" (for HyperFrames motion graphics).
+```
+
+---
+
+## 1. Transformation Stories (001–027)
+- `001` I went from [starting point] to [result]. Here's what changed.
+- `002` [Time] ago, I was struggling with [problem]. Today, here's where I am.
+- `003` How I went from [A] to [B]:
+- `004` In my first month on [platform], I gained followers. Months later, I had [4, 800 followers].
+- `005` I had [0 followers] and [no experience selling online]. Now I have [1, 600+ followers].
+- `006` Me [number] years ago: [struggle]. Me today: [result].
+- `007` From [starting point] to [result] in [time]. Here is exactly how they did it.
+- `008` [Number] years ago, I couldn't [skill]. Here's what changed.
+- `009` How [person] went from [small number] to [big number] in [timeframe].
+- `010` I grew an account from 0 to [number] followers in [number] days, next to a 9-5.
+- `011` I was [age], had [small number] followers. Here's what changed:
+- `012` At [age], I had [achievement]. Here's how.
+- `013` Nobody talks about how hard it is to go from [starting point] to [result].
+- `014` The biggest difference between the old me and the new me wasn't [what I expected].
+- `015` I didn't get [result] overnight. Here's what actually happened.
+- `016` [Timeframe] later, I hit my first [$10k] months. I decided to [action].
+- `017` [Action].
+- `018` How it started vs. how it's going: [starting point] to [result].
+- `019` Me at [age] vs. me now.
+- `020` I've been in [business] now, for [number] years.
+- `021` Today [name] is [impressive role]. Years ago, they were [low point].
+- `022` [Timeframe], I went through something hard and started over.
+- `023` [Number] days ago, I had 0 followers. Today, I have [number].
+- `024` I made over [$amount] from [platform] in less than [10 months], starting as a side project.
+- `025` How I grew [account] from [small number] to [big number]:
+- `026` I made [$amount] last month. I owe it all to [the world's most boring strategy].
+- `027` I started [product] from 0 and scaled it to [$44k a month]. Then [twist].
+
+## 2. Expensive Mistakes (028–054)
+- `028` A mistake that cost me [5 years]: [thinking preparation was progress].
+- `029` I wasted [time or money] learning this lesson the hard way.
+- `030` I ignored this warning sign, and it cost me [consequence].
+- `031` My biggest professional mistake taught me more than [my biggest win].
+- `032` Here are the [7 most common mistakes] (and how to fix each one).
+- `033` I made every mistake in [topic].
+- `034` We raised [$amount] and then lost everything. Here's what happened.
+- `035` My [$amount] mistake, so you don't have to make it.
+- `036` I thought I was doing everything right until [this happened].
+- `037` One small decision created a much bigger problem: [problem].
+- `038` If you're about to [action], learn from the mistake I made first.
+- `039` I failed at [project] [number] times. Here's what it finally taught me.
+- `040` I lost [time or money] learning this the hard way, so you don't have to.
+- `041` The mistake [person] made right before [milestone].
+- `042` My worst [post] this month taught me the most about [topic].
+- `043` My first [thing] was a disaster. Here's why.
+- `044` The money mistake I made at [age].
+- `045` I learned more from [this failed campaign] than from our successful ones.
+- `046` The biggest mistake I see in [topic]:
+- `047` Common [topic] mistakes (and their fixes):
+- `048` I ignored [habit], and it became the costliest mistake of my [career].
+- `049` Mistakes I made in my first [number] years:
+- `050` The top [number] mistakes I see every week:
+- `051` What I'd avoid if I started [topic] over:
+- `052` Don't repeat the mistake I made when I [did something].
+- `053` Here's what I would never do again after [experience].
+- `054` The problem is that we can take a lesson from a mistake and still apply [the wrong lesson].
+
+## 3. Turning Points (055–080)
+- `055` Everything changed when I finally understood [lesson].
+- `056` I almost gave up on [goal] until one thing happened.
+- `057` One conversation completely changed how I approach [topic].
+- `058` The day I stopped doing [old habit], things started changing.
+- `059` One unexpected opportunity changed the direction of my [career].
+- `060` Here's the moment I realised I needed to do [topic] differently.
+- `061` The day I realised [lesson], I changed how I approach [topic].
+- `062` I almost quit [goal]. Here's why I didn't.
+- `063` The moment I realized [lesson]:
+- `064` I got fired from [job]. Best thing that ever happened.
+- `065` A conversation that changed my career: [what was said]
+- `066` The mindset shift that changed everything:
+- `067` The moment [person] knew [business] would work.
+- `068` I had [impressive role], then I lost it. Now I [bigger result]. Here are [number] lessons:
+- `069` [Person] says this one decision changed everything.
+- `070` I almost quit in week [number]. This is what changed.
+- `071` I spent [25 years] chasing things that could disappear. Then [a hard event] changed everything.
+- `072` I'll never forget the day [event]:
+- `073` I had two choices: [opportunity], and it changed my life.
+- `074` The minute I understood [lesson], everything about [topic].
+- `075` The best decision I ever made: [decision].
+- `076` I had two choices: [option A] or [option B]. Here's what I chose.
+- `077` Walking away from [opportunity] was harder than I expected.
+- `078` Looking back, [decision] was the decision that mattered most.
+- `079` I quit my [job] to [new path]:
+- `080` I was ready to quit [goal] until I discovered [change].
+
+## 4. Contrarian & Unpopular Takes (081–107)
+- `081` Everyone told me to [common advice]. I did the opposite.
+- `082` I used to agree with [popular belief]. Not anymore.
+- `083` I know this might be unpopular, but [strong opinion].
+- `084` What works for most people didn't work for me. Here's why [reason].
+- `085` Unpopular opinion: [claim many people disagree with]. Here is my reason.
+- `086` I wish more people questioned this common [industry] advice.
+- `087` Unpopular opinion: most people confidently saying [claim] have never [done the work].
+- `088` I used to believe [belief]. Now I don't.
+- `089` Unpopular opinion: [popular topic] is wrong.
+- `090` You don't need [common requirement] to [result]. Here's proof.
+- `091` [Advice] sounds smart, but it rarely works. Here's why.
+- `092` Everyone's obsessing over [popular thing]. I think [other thing] is way more important.
+- `093` I believed [popular belief] for years. Not anymore.
+- `094` You don't need [routine everyone recommends]. You can simply [easier alternative].
+- `095` Stop doing [habit] just because everyone else does. Try this instead.
+- `096` [Popular advice] is killing your [goal].
+- `097` Unpopular opinion: you don't need [thing everyone says you need].
+- `098` The worst advice in [niche]: "[bad advice]".
+- `099` Hot take: a lot of [topic] advice is written by people who don't actually [do the thing].
+- `100` I disagree with [famous person]'s [rule].
+- `101` I was wrong about [belief].
+- `102` You do not need [common belief]. Do [this] instead.
+- `103` I dropped [popular habit] for [number] weeks. Nothing changed. [What that says].
+- `104` The fastest way to [goal] is [counterintuitive action].
+- `105` Your [metric] grew when I stopped following [popular practice].
+- `106` I quit following [popular practice]. Here's what happened.
+- `107` You don't need [common thing]. You need [better thing].
+
+## 5. Curiosity Gaps (108–133)
+- `108` I noticed something unusual about [situation]. Here's what I found.
+- `109` I didn't understand why [problem] kept happening until I looked closer.
+- `110` Here's the part of [experience] that nobody expected.
+- `111` Something didn't add up about [situation], so I decided to investigate.
+- `112` I never knew [surprising thing] could even happen.
+- `113` The answer was hiding in the one place I hadn't looked: [place].
+- `114` I think I've just found the future of [topic]. Let me explain.
+- `115` I didn't expect [thing] to work. It did, and here's why.
+- `116` I had a realisation recently that could change how you [activity].
+- `117` I was surprised by what happened after I tried [action].
+- `118` Something strange is happening in [industry]:
+- `119` I can't believe [method] works:
+- `120` This [method] shouldn't work, but it does:
+- `121` I have never come across [result] quite like this.
+- `122` This list has [16 tools], and one of them is wrong. Which one?
+- `123` There's a reason I never [common action] anymore.
+- `124` This one detail completely changed my perspective on [topic].
+- `125` I didn't expect [result] to happen:
+- `126` Something I've never shared publicly: [story].
+- `127` The weirdest thing about [topic]:
+- `128` [Post] went super viral yesterday. Here's why.
+- `129` One weekend of digging into [system] taught me this:
+- `130` This question made [guest] go quiet.
+- `131` I can't stop thinking about [idea]:
+- `132` Did you know that if you [action, surprising result]?
+- `133` I heard that [tactic] is the new goldmine, so I spent a weekend learning how it works.
+
+## 6. Exact Numbers & Receipts (134–160)
+- `134` I made [$100k] in [6 months] while working [full-time].
+- `135` My little [one-person business] made [$61, 574]. Here's how I'd do it again:
+- `136` I scaled my [app] to [$10k a month] in less than [2 months].
+- `137` [$5, 250] made this year so far. $0 on ads. $0 on outbound.
+- `138` I bought [asset] in [year] for [$amount]. Today it is worth [$higher amount]. Here is why.
+- `139` I closed my first client at [67 followers]. It was a [3-week] project for [$2, 500].
+- `140` My app crossed [$10, 000 a month] in less than [90 days]. All I did was:
+- `141` It took me [2 years] to get my first [client], and [3 more years] to reach [$10k/month].
+- `142` I read [2, 011 posts] so you don't have to, and I post what worked.
+- `143` I've passed [550, 000 followers] on [platform] this year.
+- `144` I hit [$100k] in our [third month], all by [selling outcomes, not software].
+- `145` How [person] made [$amount] with [method]:
+- `146` We made [$amount] last month. Here's how:
+- `147` I built my own [product]. Here is the full cost breakdown:
+- `148` I spent [$amount] on [experiment]. Here's what happened.
+- `149` In [number] months I've made [$amount]. Here's my step-by-step system:
+- `150` I got [number] [results] in my first [number] days on [platform].
+- `151` [$amount] in payouts and [number] impressions, all in [10 days].
+- `152` Results after [number] days of [habit]:
+- `153` How I saved [number] hours a week:
+- `154` [Person] launched a side project for [$0]. In [month] it made [$4, 980]. No ads, no cold email.
+- `155` [41 founders, 50 million impressions] and [$120, 000 in client pipeline] as a side hustle.
+- `156` After trying this again and again, [specific method] gave me [predictable outcome].
+- `157` What [number] views taught me about content:
+- `158` Where my [$amount] came from this month:
+- `159` I studied every post that got me over [number] views. [Number] rules:
+- `160` I passed [big number] [metrics] in [time] without [the usual big obstacle].
+
+## 7. Hard-Won Lessons (161–186)
+- `161` After [number] years of [experience], here's what I know for sure.
+- `162` Here's what [number] years of [experience] taught me.
+- `163` [Number] months of working on [goal] taught me.
+- `164` One thing I had to learn the hard way was [lesson].
+- `165` You actually cannot do [X]. I had to learn that the hard way.
+- `166` [Number] years behind the [work] taught me one thing.
+- `167` I've been doing [X] for [number] years. Here are the [number] things I wish I knew when I started.
+- `168` I've spent [number] hours on [topic]. Here's everything I learned:
+- `169` I've done [task] over a thousand times. Here are [number] things I'd never do.
+- `170` It took me [5 years] to understand this, but I'll teach it to you in [2 minutes]:
+- `171` I wasted [25 years] learning this the hard way. But I'll explain it to you in [2 minutes]:
+- `172` The older I get, the more I realize [lesson].
+- `173` Lessons I learned the hard way about [topic]:
+- `174` Lessons from my [father] that I want to pass on:
+- `175` [Number] lessons from [number] years of [work]:
+- `176` The hardest lesson of my [20s]:
+- `177` The hardest year of my life taught me [lesson]:
+- `178` I learned more from [experience] than I did from [expected source].
+- `179` [Number] lessons from [experience] that I wish I'd learned sooner.
+- `180` [Number] failed attempts taught me [lesson] about getting it right.
+- `181` The truth about [topic] that [person] learned the hard way.
+- `182` [Number] pieces of advice from [number] years of doing [X].
+- `183` What [experience] taught me:
+- `184` What took me [10 years] to understand about [topic]:
+- `185` A lesson that took me too long to learn: [lesson]
+- `186` [Number] years ago today, I quit [thing]. Here's what I've learned.
+
+## 8. Step-by-Step How-Tos (187–213)
+- `187` The exact [number]-step process I use to [result].
+- `188` Everyone tells you to [goal], but no one shows you how. Here's a step-by-step you can save.
+- `189` My step-by-step process for [task]:
+- `190` How to [achieve result] with [method]:
+- `191` A step-by-step guide to using AI for [task] in [24 hours]:
+- `192` How to [goal] when you have no [resource]:
+- `193` The exact [business] I use to [$0]:
+- `194` How to get your first [number] [customers]:
+- `195` How I'd [result] if I started from zero:
+- `196` How to [result] in [time], even if [objection]:
+- `197` If I had to build [account or business] from 0 again, here's exactly what I'd do:
+- `198` If I woke up [broke] tomorrow, this is how I'd get to [$amount a month] in [60 days]:
+- `199` [Result] in [number] days. Here's the full step-by-step plan:
+- `200` A simple way to learn [skill people assume is hard]:
+- `201` I [built something]. Here's how I'd do it again in [number] days.
+- `202` Everything you need to go from 0 to [result] a month:
+- `203` How to grow on [platform] when you have 0 followers.
+- `204` If you want [business result] from [platform], not [vanity metric], here's what to actually do:
+- `205` If you want to build [an AI agent] in [time]. Here's how.
+- `206` The easiest way to turn your AI into an expert in any [niche] or [skill]:
+- `207` Give me [number] days and I'll turn you into a [result].
+- `208` How to never [problem] again:
+- `209` People keep asking how I [task], so I wrote the whole process down:
+- `210` A beginner's guide to [topic]:
+- `211` How to write [10 posts] before [9am]:
+- `212` How to get [thing people want] without [the step everyone thinks is required]:
+- `213` How to [skill] like a pro:
+
+## 9. Lists & Frameworks (214–239)
+- `214` [Number] tools I use every day:
+- `215` [Number] books that changed my thinking:
+- `216` [Number] habits that changed my life:
+- `217` [Number] free resources better than a degree:
+- `218` [Number] skills worth learning this year:
+- `219` [Number] things successful people do daily:
+- `220` The [number] [resources] I would use to master [skill]:
+- `221` [Number] prompts that save me hours:
+- `222` The framework I use for every [task]:
+- `223` The [number]-step formula for [result]:
+- `224` A simple system for [goal]:
+- `225` Everything I know about [topic] in one post:
+- `226` There are only [3 ways] to [get clients]. That's it.
+- `227` [Number] free [resources] from [famous institutions] you can use right now.
+- `228` [Number] resources every [role] should know.
+- `229` [Number] [things] that got [real result]. Save this.
+- `230` [Number] things I'd do again tomorrow:
+- `231` [Number] things I'd tell a new [role]:
+- `232` [Number] boring things that make you rich:
+- `233` The [number] most important ideas I came across this year:
+- `234` [Number] uncomfortable habits worth building:
+- `235` [Number] rules I break on purpose:
+- `236` [Number] things I stopped doing at [age]:
+- `237` [Number] things to do before [age]:
+- `238` Everything you need to know about [topic]:
+- `239` Breaking down the system I use to [result] every [period]:
+
+## 10. Callouts & Pattern Interrupts (240–266)
+- `240` Stop scrolling if you [situation]:
+- `241` You've been doing [task] wrong.
+- `242` If you're doing [habit], stop.
+- `243` Read this before you [action].
+- `244` If you [exact stage or pain], read this.
+- `245` If you [have this problem], this is for you.
+- `246` If you sell [thing], read this twice.
+- `247` If you're posting every day on [platform] but barely gaining followers, read this.
+- `248` If you're starting on [platform] and want [result], read this.
+- `249` If you're in your [20s], read this:
+- `250` If you're making less than [$amount] a year and want to make more, read this:
+- `251` Don't [action] until you read this.
+- `252` Before you quit [job or project], read this:
+- `253` Doing [this] in [your niche]? Save this for later.
+- `254` Before you start a [business], know this:
+- `255` If you're [planning something] in the next [time], read this before you spend a dollar.
+- `256` Posting every day and still getting [bad result]? This is why.
+- `257` Read this if you're feeling behind on [goal]:
+- `258` This is why you're stuck at [plateau]:
+- `259` This is why your [effort] isn't working:
+- `260` You're losing [money or time] because of [habit]:
+- `261` You're not bad at [skill]. You're bad at [specific thing].
+- `262` You're not lazy. You're [real reason].
+- `263` To the person who needs to hear this, but [truth].
+- `264` I don't know who needs to hear this:
+- `265` If you're a [role] and not using [tool] yet, you're doing too much work.
+- `266` If you have fewer than [number] followers, do this:
+
+## 11. Nobody Talks About Secrets (267–292)
+- `267` Nobody talks about this side of [topic]. So I will.
+- `268` Everyone talks about [popular thing]. Nobody mentions [the hidden cost].
+- `269` Very successful people are really good at something we never talk about: [skill].
+- `270` Nobody talks about how powerful it is to [habit].
+- `271` The part of becoming a [role] that nobody mentions:
+- `272` [Harsh truth] about [building startups] that nobody tells you:
+- `273` Nobody told you the worst part of [getting your job] together [is not the work itself].
+- `274` The things nobody tells you about [topic]:
+- `275` Nobody told me [work-life balance] was a lie until I was already running [business].
+- `276` [Number] side hustles nobody talks about:
+- `277` Career advice nobody gives you about [topic]:
+- `278` The [business model] nobody talks about:
+- `279` What they don't teach you in school about [money or work]:
+- `280` Most people have no idea about [hidden fact] behind [everyday thing].
+- `281` The part nobody mentions about [topic]:
+- `282` [Industry] doesn't want you to know this:
+- `283` Most people don't know [tool or method] exists:
+- `284` Nobody warned me at [age]. So I'm warning you.
+- `285` Nobody tells [group] that [hidden cost] takes the same [time] you need to [build on the side].
+- `286` No one tells you this when you start [journey]:
+- `287` Nobody tells you this: [lesson].
+- `288` Something [group] rarely notice: [uncomfortable truth they have accepted].
+- `289` [Advice]. That's the [thing] no one talks about.
+- `290` Nobody is talking about [topic]:
+- `291` The hidden cost of [habit]:
+- `292` The [thing] that got [result] took [short time]. Nobody talks about why.
+
+## 12. Comparisons & Before/After (293–318)
+- `293` Instead of: [the weak line]. Try: [the stronger line]. It works because [reason].
+- `294` Wrong way vs. right way to [task]:
+- `295` What worked vs. what didn't when I [action]:
+- `296` How [average people] and [top performers] handle [same task] differently:
+- `297` Do this, not that, when you [task]:
+- `298` Most people have [ideas]. Few have [systems].
+- `299` Learn the difference between good vs. bad [skill].
+- `300` [Doing X] and [doing Y] aren't always the same thing.
+- `301` Ranking [things] by how worth it they are.
+- `302` [Result] used to come from [old way]. These days it comes from [new way].
+- `303` Broke people [habit]. Rich people [better habit].
+- `304` "[Thing] doesn't work" vs. "[Thing] changed my life":
+- `305` [Option A] vs. [option B]. Which one pays more?
+- `306` [Thing] you buy can disappear tomorrow. Your [skills] stay with you forever.
+- `307` [Group] don't want [respect]. They want [recognition]. Huge mistake.
+- `308` Most people use [tool] like [lesser thing].
+- `309` [Successful group] choose [option A]. [Struggling group] choose [option B].
+- `310` On [platform A] is full of [group]. [Platform B] is full of [group]. Where are the customers?
+- `311` On [platform A], everyone is a [role]. On [platform B], everyone is a [other role]. Huge difference.
+- `312` There's one [habit] every [successful group] has that [struggling group] ignores:
+- `313` The gap between you and [goal] is [missing piece].
+- `314` [Old approach] is dead. Here's what replaced it:
+- `315` A small [team] costs [$amount] a month. [Number] AI tools cost [$amount]. Here is the stack:
+- `316` What looked like a simple win actually took [time or effort] to get right.
+- `317` The result looks simple. The process behind it wasn't.
+- `318` From [the first idea] to [the final result]: here's how it changed.
+
+## 13. Questions That Start Debates (319–344)
+- `319` Would you rather [option A] or [option B]?
+- `320` Am I the only one who [habit]?
+- `321` Is it just me, or [observation]?
+- `322` Why does nobody talk about [topic]?
+- `323` Which [thing] do you think is the most [underrated or overrated]?
+- `324` What would happen if [scenario]?
+- `325` Ever wondered why [question]?
+- `326` Have you ever noticed [observation]?
+- `327` Guess how much [thing] costs:
+- `328` Do you actually need [thing]?
+- `329` What's stopping you from [goal]?
+- `330` Are you making this [topic] mistake?
+- `331` Are you [type A] or [type B]?
+- `332` Who is the most [inspiring] [person] you can think of. Mine is [name], and here's why.
+- `333` What's one [tool or book] you'd recommend?
+- `334` What's your [topic] hot take?
+- `335` Which is harder, [writing the first line] or [writing the last one]?
+- `336` Is [commenting on other people's posts] still the fastest way to grow on [platform]?
+- `337` [Role] or founder, what's the best way to get your first paying users?
+- `338` Zero marketing budget. Where are you getting your first users?
+- `339` If you had to delete every [channel] except one, which one would you keep?
+- `340` What would you do if [situation]?
+- `341` What's the fastest way to hit [$10k a month] in [year]?
+- `342` You wake up tomorrow with [10, 000+] [users]. What's the first thing you build?
+- `343` What did [working for yourself] teach you about yourself?
+- `344` What [big result] only took [tiny amount of time]?
+
+## 14. Bold Predictions & Shifts (345–370)
+- `345` In 5 years, [change] will be normal.
+- `346` By [year], every [group] will have more [new thing] than [old thing].
+- `347` My prediction for [group] over the next [timeframe]:
+- `348` My [prediction] from [date] came true [number] years later.
+- `349` A [person] with [simple setup] will outgrow people doing it the old way.
+- `350` [Guest] predicts what [industry] will look like in [time].
+- `351` [Number] signs [industry] is about to change.
+- `352` In [year], every [creator] will run a team of [AI assistants].
+- `353` This [tool] won't age well:
+- `354` [Big company] plans to stop hiring for jobs AI can handle. That affects [number] roles.
+- `355` The future belongs to those who [action].
+- `356` The highest-paid skill of the next [decade]:
+- `357` [Skill] is becoming the easy part. What's becoming the hard part is [human skill].
+- `358` The first generation of [group] built [X]. The second built [Y]. What will the next one build?
+- `359` Can a solo founder build a [billion-dollar company] now with AI?
+- `360` Your [parents'] advice is likely built for a world that changed [number] years ago.
+- `361` [Old model] will not disappear. I do think work will shift from [old model] to [new model].
+- `362` I don't think people understand [idea] yet.
+- `363` Learning [AI] today is like buying [asset] in [early year].
+- `364` [Skill] is the best-paid skill almost nobody is learning.
+- `365` The easiest business to start in [year]:
+- `366` Content is the new [asset].
+- `367` [Hyped thing] is fading. [Newer thing] is taking its place. Here is how to prepare:
+- `368` Distribution beats [product]. Here's proof:
+- `369` One year from now, you'll wish you [action] today.
+- `370` Would you believe me if I told you [action] could earn you [$amount] in less than a year?
+
+## 15. Behind-the-Scenes & Case Studies (371–396)
+- `371` Here's what nobody sees behind [result].
+- `372` Let me show you what happened before [the final result].
+- `373` This is what building [business or project] really looks like.
+- `374` The most important part of [project] never made it to the final version.
+- `375` A client came to us with [problem]. Here's what we discovered.
+- `376` Here's how one small change helped our client [specific result].
+- `377` Here's what happened when we stopped doing [old approach] and tried [new approach].
+- `378` Nobody sees what went into [result]. Here it is.
+- `379` What my [daily routine] looks like while building [business]:
+- `380` A customer insight that changed our [product]:
+- `381` One small change got our client [specific result]. Here it is.
+- `382` Behind the scenes of [project]:
+- `383` A day in my life as a [role]:
+- `384` Back in [year], this [old] [object] outperformed today's [version].
+- `385` How [company] got its first 100 customers:
+- `386` The playbook [company] used to grow:
+- `387` I studied how [person or brand] got [result]. Here's what stood out.
+- `388` I spent [time] digging into [topic]. Here's what I found.
+- `389` I studied [number] posts that blew up. They all share one thing.
+- `390` How [person] landed their first [client] without [resource].
+- `391` How [company] survived [crisis] with only [resource].
+- `392` Day [number] of building [product]. Today:
+- `393` My first [number] days on [platform], week by week:
+- `394` Building [product] in public, week [number]:
+- `395` One customer question changed how we approached [product].
+- `396` We almost made the wrong decision on [project].
+
+## 16. Advice to Your Younger Self (397–422)
+- `397` Here are [life lessons] I wish someone had told me at:
+- `398` Advice I'd give my [20-year-old] self:
+- `399` Here's what I'd tell my [younger] self:
+- `400` If I could give my younger self one piece of advice, it would be [advice].
+- `401` If I had to start my [journey] again, I'd do these things differently.
+- `402` [Lessons] I know at [age] that I wish I knew at [younger age]:
+- `403` [Number] things I wish I knew at [age].
+- `404` My advice to young people is to [advice].
+- `405` Advice for my younger self about [topic]:
+- `406` After [21 years] in [field], here are the tips I wish I knew when I started:
+- `407` The best advice I ever got about [topic]:
+- `408` The worst advice I ever got about [topic]:
+- `409` The best advice that no one follows about [topic]:
+- `410` Hard truths I learned by [age] that I wish someone told me [10 years] sooner:
+- `411` The best business advice I've received: [advice]
+- `412` A mentor once told me: [advice]
+- `413` What I'd tell my younger self about [goal]:
+- `414` I wish I had realized [lesson] earlier.
+- `415` A lesson I wish I learned earlier about [topic]:
+- `416` The best advice I give to [group] now is:
+- `417` A [age]-year-old asks [person] how to make their first [$amount].
+- `418` A lesson from my [dad] about [topic]:
+- `419` My mentor's best advice in words:
+- `420` Your 30s will thank you for [habit].
+- `421` I just turned. It took me [three decades] to learn what I'm about to teach you in [5 minutes]:
+- `422` This is the [topic] guide I wish I had when I started.
+
+## 17. Relatable Struggles & POV (423–448)
+- `423` If you've ever felt like [specific struggle], I understand.
+- `424` You know that feeling when [relatable situation]?
+- `425` Sometimes the hardest part of [goal] is simply getting started.
+- `426` It helps to know I'm not the only one who has struggled with [problem].
+- `427` Ever worked incredibly hard on [project] and still felt behind?
+- `428` Nobody prepares you for this part of [career or business].
+- `429` There should be a word for the feeling when [relatable moment].
+- `430` POV: you have [urgent task] tomorrow and you haven't [prepared] for it.
+- `431` You have [deadline] tomorrow, no [resource]. Here's how to save your [work].
+- `432` Ever spent [3 hours] on [task] and still not posted it?
+- `433` Everyone starts with zero: [0 downloads, 0 revenue, 0 followers]. Keep going.
+- `434` So far, I've made exactly [$0]. Not many people want to talk about this.
+- `435` I've never spoken about this because [it's the most embarrassing thing I've been through].
+- `436` [Waiting for the perfect moment] kills more [goals] than [failure] ever does.
+- `437` This is where most [founders] stop, because [they don't know what to do next].
+- `438` Your hooks sound like [everyone else's], and people can tell.
+- `439` Your problem isn't [creativity]. The problem is [starting from a blank page every day].
+- `440` So many people do everything except [the one thing that would actually move them forward].
+- `441` You don't have a [problem] problem. You have a [real problem] problem.
+- `442` I'm working with [a designer] who spent [10 months] posting every day. Total leads? [Maybe 2 or 3].
+- `443` Most people quit right before [breakthrough].
+- `444` Burned out from [work]? Here's what helped me:
+- `445` I ignored [something], and it turned out to be [one of the most useful conversations I've had].
+- `446` I started building in public [30 days] ago: audience, clout, clear roadmap.
+- `447` I don't know how many of you can relate, but I realized I no longer enjoy [activity].
+- `448` I almost didn't [action], because [specific reason].
+
+## 18. Authority & Borrowed Credibility (449–474)
+- `449` I've gotten [2 billion views] for [clients]. Here's how to go viral without getting lucky.
+- `450` What [famous person] taught me about [topic]:
+- `451` [Person] said something that hit me:
+- `452` Watch [famous founder] explain how [skill] really works.
+- `453` The secret to [goal], according to [famous person]:
+- `454` [Famous person] broke down how they got [big result].
+- `455` I compiled [trusted source]'s best [topic] advice.
+- `456` I interviewed [expert]. Here's what I learned.
+- `457` [Number] [industry] myths [person] is done with.
+- `458` [Famous CEO] recommends treating [tool] like a very smart [employee].
+- `459` [Person] says [popular advice] keeps you broke.
+- `460` I asked [person] why [popular strategy] stopped working.
+- `461` [Person]: "[bold quote that stops scrolling]".
+- `462` [Person] would never [normal thing], and the reason makes sense.
+- `463` [Tip]. Trust me on this one:
+- `464` The smartest people I know have [habit] in common.
+- `465` How [famous person] handles [common problem]: [the method].
+- `466` A pattern I've noticed in the most successful [people] I know:
+- `467` [Number] habits I copied from [type of person]:
+- `468` The [skill] trick I learned from [person]:
+- `469` A stranger said something about [topic] I can't forget:
+- `470` A client once told me something about [topic] I'll never forget.
+- `471` A look at how [successful person] plans their [weekly schedule]:
+- `472` [Expert] is showing how to use [tool]. Here's how.
+- `473` What I look for when I hire a [role]:
+- `474` I've spent [time] doing [task] so you don't have to.
+
+## 19. Short Punchy Openers (475–500)
+- `475` If you know [topic], you know.
+- `476` Nobody is coming to save you from [problem].
+- `477` Motivation is a lie. Here's what works for [goal]:
+- `478` You don't need permission to [action].
+- `479` Start [project] before you're ready.
+- `480` Small steps toward [goal] still count.
+- `481` Slow progress on [goal] is still progress.
+- `482` You become what you repeat. Repeat [habit].
+- `483` Talent is overrated. [Skill] isn't.
+- `484` This is your reminder to [action].
+- `485` You have less than [30 days] to reach [1, 000 followers].
+- `486` Post less about [topic]. Reply more.
+- `487` It's not exciting, but [method] is what actually works.
+- `488` Simple [rules] everyone should know:
+- `489` Building [wealth] is boring. Here's why that helps.
+- `490` It's boring, but this is how I [result] on [platform]:
+- `491` Small habits, big results in [area]:
+- `492` Hard choices about [topic], easy life.
+- `493` Choose [hard thing]. It gets easier.
+- `494` A hill I'll die on about [topic]:
+- `495` The truth nobody wants to say about [topic]:
+- `496` Can we be real for a second about [topic]?
+- `497` Nobody wants to admit this about [topic]:
+- `498` I finally [achieved goal].
+- `499` Raise your hand if [habit].
+- `500` Stop waiting for [perfect moment]. Start with [small step].

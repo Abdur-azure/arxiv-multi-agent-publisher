@@ -75,15 +75,28 @@ def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, An
             img_b64 = base64.b64encode(open(asset_full, "rb").read()).decode("ascii")
             html_ready_md = html_ready_md.replace(asset_rel, f"data:image/png;base64,{img_b64}")
             
-        # Convert Markdown tables into Substack-safe bullet lists
+    # Convert Markdown tables into Substack-safe bullet lists
     html_ready_md = _table_to_substack_bullets(html_ready_md)
 
     # Push private draft with uploaded chart/arch PNGs to Substack
     if config.DRY_RUN:
-        print("[Dry Run] Skipping Substack draft upload.", flush=True)
+        print("[Dry Run] Skipping Substack draft upload & Day-2 engagement queue.", flush=True)
     else:
         substack_md = _table_to_substack_bullets(result["polished_article"])
-        push_to_substack_draft(substack_md, result.get("seo_metadata", {}), safe_id)
+        draft_url = push_to_substack_draft(substack_md, result.get("seo_metadata", {}), safe_id)
+        try:
+            from substack_engager import enqueue_day2_engagement
+            seo_meta = result.get("seo_metadata", {})
+            enqueue_day2_engagement(
+                safe_id=safe_id,
+                title=seo_meta.get("title") or selected_paper.get("title", safe_id),
+                slug=seo_meta.get("slug") or safe_id,
+                article_md=result["polished_article"],
+                is_github=bool(selected_paper.get("repo_full_name")),
+                draft_url=draft_url,
+            )
+        except Exception as q_err:
+            print(f"⚠️ [Substack Engager] Queueing skipped: {q_err}", flush=True)
 
     html_ready_md += f"\n\n---\n\n## Copy-Paste Distribution & Substack Notes\n\n{result['social_distribution_pack']}"
     html_body = markdown.markdown(html_ready_md, extensions=["fenced_code"])
@@ -130,6 +143,21 @@ def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, An
 
     with open(html_filename, "w", encoding="utf-8") as f:
         f.write(html_doc)
+
+    # Pre-publish link verification gate (flags any broken external URLs in the article)
+    urls = sorted(set(re.findall(r"https?://[^\s)\]>\"']+", result.get("polished_article", ""))))
+    broken_links = []
+    for url in urls[:15]:
+        try:
+            resp = requests.head(url, allow_redirects=True, timeout=6, headers={"User-Agent": "PublishAgency-Preflight/1.0"})
+            if resp.status_code >= 400 and resp.status_code != 403:
+                broken_links.append(f"{url} (HTTP {resp.status_code})")
+        except Exception as link_err:
+            broken_links.append(f"{url} ({type(link_err).__name__})")
+    if broken_links:
+        print(f"⚠️ [Preflight Link Gate] Check unreachable URLs: {broken_links}", flush=True)
+    elif urls:
+        print(f"✅ [Preflight Link Gate] Verified {len(urls)} external link(s).", flush=True)
 
     if open_browser:
         webbrowser.open(os.path.abspath(html_filename))

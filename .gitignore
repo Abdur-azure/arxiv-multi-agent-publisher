@@ -22,3 +22,4 @@ publish/*
 !publish/.gitkeep
 .tmp/
 .cache/
+repomix-output.xml

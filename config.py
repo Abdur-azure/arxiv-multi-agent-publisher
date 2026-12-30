@@ -28,6 +28,7 @@ if not GEMINI_KEY:
 os.environ["GEMINI_API_KEY"] = GEMINI_KEY
 
 USE_CLAUDE_BLOG = os.getenv("USE_CLAUDE_BLOG", "true").lower() == "true"
+FREE_TIER_MODE = os.getenv("FREE_TIER_MODE", "true").lower() == "true"
 SKIP_MEDIA = False
 DRY_RUN = False
 
@@ -38,16 +39,25 @@ _PROMPT_CACHE = {}
 def _cache_file(model: str, prompt: str) -> Path:
     digest = hashlib.sha256(f"{model}\n{prompt}".encode("utf-8")).hexdigest()
     return CACHE_DIR / f"{digest}.json"
+
 CURRENT_AGENT: ContextVar[str] = ContextVar("CURRENT_AGENT", default="Pre-Graph/Triage")
 LAST_ACTIVE_AGENT: str = "Pre-Graph/Triage"
 
-FALLBACK_MODELS: List[str] = [
+DEFAULT_FALLBACK_MODELS: List[str] = [
     "gemini-3.1-flash-lite",
     "gemini-3.5-flash-lite",
-    "gemini-3-flash"
+    "gemini-3-flash",
 ]
 
-PRIMARY_MODEL = FALLBACK_MODELS[0]  
+# Top free-tier models from Google AI Studio (Gemini Free API)
+FREE_TIER_MODELS: List[str] = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash-lite",
+]
+
+FALLBACK_MODELS: List[str] = FREE_TIER_MODELS if FREE_TIER_MODE else DEFAULT_FALLBACK_MODELS
+PRIMARY_MODEL = FALLBACK_MODELS[0] 
 
 def _ts() -> str:
     return datetime.now().strftime("%H:%M:%S")
@@ -93,11 +103,18 @@ class CachedGemini(ChatGoogleGenerativeAI):
                     pass
 
         word_len = len(str(clean).split())
-        wait_sec = 10.0 if word_len > 5000 else (6.0 if word_len > 3000 else 4.0)
+        if FREE_TIER_MODE:
+            # Respect Google AI Studio free-tier RPM limits (5 RPM flagship / 15 RPM lite)
+            is_lite = "lite" in self.model.lower()
+            wait_sec = 4.5 if is_lite else (14.0 if word_len > 4000 else 12.2)
+        else:
+            wait_sec = 10.0 if word_len > 5000 else (6.0 if word_len > 3000 else 4.0)
+
         print(f"[{_ts()}] ⏳ LLM CALL [{agent_name}] | Model: {self.model} | Input: ~{word_len} words | Pacing: {wait_sec}s", flush=True)
         time.sleep(wait_sec)
 
-        model_chain = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
+        active_fallbacks = FREE_TIER_MODELS if FREE_TIER_MODE else FALLBACK_MODELS
+        model_chain = [self.model] + [m for m in active_fallbacks if m != self.model]
         retryable = ["404", "NOT_FOUND", "429", "503", "504", "DEADLINE_EXCEEDED", "UNAVAILABLE", "overloaded", "timeout", "timed out"]
         last_err = None
 
@@ -120,6 +137,9 @@ class CachedGemini(ChatGoogleGenerativeAI):
                             max_retries=2,
                         )
                         res = backup_client.invoke(clean, config=config, **kwargs)
+
+                    used_label = f"{candidate_model} (fallback)" if is_fallback else candidate_model
+
                     if isinstance(getattr(res, "content", None), list):
                         res.content = "".join(
                             p["text"] if isinstance(p, dict) and "text" in p else str(p)
@@ -136,29 +156,63 @@ class CachedGemini(ChatGoogleGenerativeAI):
                         except Exception:
                             pass
 
-                    used_label = f"{candidate_model} (fallback)" if is_fallback else candidate_model
                     print(f"[{_ts()}] ✅ LLM DONE [{agent_name}] via {used_label} in {round(time.time() - t_req, 1)}s", flush=True)
                     return res
                 except Exception as e:
                     last_err = e
                     err_msg = str(e)
                     if any(code in err_msg for code in retryable):
-                        wait = 5 * (attempt + 1)
+                        wait = (15 if FREE_TIER_MODE else 5) * (attempt + 1)
                         print(
                             f"[{_ts()}] ⚠️ API BUSY [{agent_name}] on {candidate_model} (try {attempt + 1}/2) -> waiting {wait}s | {err_msg[:90]}",
                             flush=True,
                         )
                         time.sleep(wait)
                     else:
-                        # Non-transient error (e.g., invalid API key or bad request) -> fail immediately
                         print(f"[{_ts()}] ❌ NON-RETRYABLE ERROR [{agent_name}]: {err_msg}", flush=True)
                         raise e
         print(f"[{_ts()}]   ❌ ALL MODELS EXHAUSTED [{agent_name}] after trying {model_chain}", flush=True)
         raise last_err
 
-lite_llm = CachedGemini(model=PRIMARY_MODEL, google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=60, max_retries=1)
-flash_llm = CachedGemini(model=PRIMARY_MODEL, google_api_key=GEMINI_KEY, max_output_tokens=4096, timeout=90, max_retries=1)
-reflection_llm = CachedGemini(model=PRIMARY_MODEL, google_api_key=GEMINI_KEY, max_output_tokens=2048, timeout=90, max_retries=1)
+def configure_models(free_tier: bool = False) -> None:
+    """Re-binds global LLM clients when --free-tier is toggled via CLI."""
+    global FREE_TIER_MODE, FALLBACK_MODELS, PRIMARY_MODEL
+    FREE_TIER_MODE = free_tier
+    FALLBACK_MODELS = FREE_TIER_MODELS if free_tier else DEFAULT_FALLBACK_MODELS
+    PRIMARY_MODEL = FALLBACK_MODELS[0]
+
+    if free_tier:
+        lite_llm.model = "gemini-3.5-flash-lite"
+        flash_llm.model = "gemini-3.5-flash-lite"
+        reflection_llm.model = "gemini-3.1-flash-lite"
+        print("🆓 [Config] Free-Tier Mode ENABLED -> reflection: gemini-3.1-flash-lite | flash: gemini-3.5-flash-lite | lite: gemini-3.5-flash-lite", flush=True)
+    else:
+        lite_llm.model = PRIMARY_MODEL
+        flash_llm.model = PRIMARY_MODEL
+        reflection_llm.model = PRIMARY_MODEL
+
+
+lite_llm = CachedGemini(
+    model="gemini-3.1-flash-lite" if FREE_TIER_MODE else PRIMARY_MODEL,
+    google_api_key=GEMINI_KEY,
+    max_output_tokens=4096,
+    timeout=60,
+    max_retries=1,
+)
+flash_llm = CachedGemini(
+    model="gemini-3.1-flash-lite" if FREE_TIER_MODE else PRIMARY_MODEL,
+    google_api_key=GEMINI_KEY,
+    max_output_tokens=4096,
+    timeout=90,
+    max_retries=1,
+)
+reflection_llm = CachedGemini(
+    model="gemini-3.1-flash-lite" if FREE_TIER_MODE else PRIMARY_MODEL,
+    google_api_key=GEMINI_KEY,
+    max_output_tokens=2048,
+    timeout=90,
+    max_retries=1,
+)
 
 class GateDecision(BaseModel):
     decision: Literal["PASS", "REJECT"]
