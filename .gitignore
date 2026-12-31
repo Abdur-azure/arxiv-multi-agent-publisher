@@ -20,6 +20,7 @@ node_modules/
 
 publish/*
 !publish/.gitkeep
+!publish/outbound_state.json
 .tmp/
 .cache/
 repomix-output.xml

@@ -1,0 +1,44 @@
+name: RegularBiscotti Outbound Engager
+
+on:
+  schedule:
+    # 6 runs/day aligned to active US EST hours (8:30 AM, 11:00 AM, 1:30 PM, 4:00 PM, 6:30 PM, 8:30 PM EST)
+    - cron: "30 13 * * *"
+    - cron: "0 16 * * *"
+    - cron: "30 18 * * *"
+    - cron: "0 21 * * *"
+    - cron: "30 23 * * *"
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  engage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lightweight engager dependencies
+        run: pip install requests feedparser google-genai
+
+      - name: Run Substack outbound engager
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUBSTACK_CONNECT_SID: ${{ secrets.SUBSTACK_CONNECT_SID }}
+          SUBSTACK_PUBLICATION_URL: "https://substack.com"
+          SUBSTACK_ENGAGER_DRY_RUN: "true"
+        run: python substack_engager.py
+
+      - name: Persist outbound_state.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add publish/outbound_state.json
+          git diff --staged --quiet || git commit -m "chore: update outbound engager state"
+          git push

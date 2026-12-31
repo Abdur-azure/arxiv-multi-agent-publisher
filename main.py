@@ -149,17 +149,11 @@ def run_pipeline(
     dry_run: bool = False,
     free_tier: bool = False,
 ):
+    
     config.SKIP_MEDIA = skip_media
     config.DRY_RUN = dry_run
     if free_tier or config.FREE_TIER_MODE:
         config.configure_models(free_tier=True)
-
-    # Day-2 Engagement Loop: post queued comments/Notes for any previously drafted post that is now live
-    try:
-        from substack_engager import flush_published_engagements
-        flush_published_engagements(dry_run=dry_run)
-    except Exception as eng_err:
-        print(f"⚠️ [Substack Engager] Flush check skipped: {eng_err}", flush=True)
 
     selected_paper = None
     active_node = "Pre-Graph/Ingestion"

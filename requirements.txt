@@ -17,3 +17,5 @@ python-substack
 texthumanize
 transformers
 repomix
+feedparser
+google-genai

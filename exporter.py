@@ -80,10 +80,11 @@ def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, An
 
     # Push private draft with uploaded chart/arch PNGs to Substack
     if config.DRY_RUN:
-        print("[Dry Run] Skipping Substack draft upload & Day-2 engagement queue.", flush=True)
+        print("[Dry Run] Skipping Substack draft upload.", flush=True)
     else:
         substack_md = _table_to_substack_bullets(result["polished_article"])
-        draft_url = push_to_substack_draft(substack_md, result.get("seo_metadata", {}), safe_id)
+        push_to_substack_draft(substack_md, result.get("seo_metadata", {}), safe_id)
+
         try:
             from substack_engager import enqueue_day2_engagement
             seo_meta = result.get("seo_metadata", {})

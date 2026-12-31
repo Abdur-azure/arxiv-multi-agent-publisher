@@ -1,216 +1,419 @@
 """
-Deferred Day-2 Substack Engagement Queue:
-- Day 1: Generates 3 brief hook-backed items (1 pinned author comment + 2 Substack Notes) and saves them to publish/engagement_queue.json.
-- Day 2: On the next `python main.py` run, checks if yesterday's draft is now published; if live, posts the 3 items via your Substack session.
+Outbound Substack Niche Engager for RegularBiscotti (PublishAgency):
+- Auto-indexes https://substack.com and frequency-weights niche keywords.
+- Discovers Substack Notes & Posts published <= 24 hours ago matching top weighted keywords.
+- Enforces MAX_COMMENTS_PER_RUN=1, permanent post/note deduplication, and a 2-day (48h) author cooldown.
+- Scores >= 90% topical match via free Gemini and weaves a <= 5-word anchor phrase (zero raw URLs).
 """
 
 import json
 import os
 import re
-from datetime import datetime, timezone
+import time
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+import feedparser
 import requests
-from config import lite_llm, get_text_content
-from hook_selector import select_top_hooks
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
 
-QUEUE_PATH = Path("publish") / "engagement_queue.json"
+load_dotenv()
+
+PUBLICATION_URL = os.getenv("SUBSTACK_PUBLICATION_URL", "https://substack.com").rstrip("/")
+FEED_URL = f"{PUBLICATION_URL}/feed"
+CONNECT_SID = os.getenv("SUBSTACK_CONNECT_SID", "").strip()
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+
+DRY_RUN = os.getenv("SUBSTACK_ENGAGER_DRY_RUN", "true").strip().lower() != "false"
+MAX_COMMENTS_PER_RUN = 1
+AUTHOR_COOLDOWN_HOURS = 96
+MAX_ITEM_AGE_HOURS = 48
+MIN_MATCH_SCORE = 90
+
+OUTBOUND_STATE_PATH = Path("publish") / "outbound_state.json"
+
+STOPWORDS = {
+    "about", "after", "again", "against", "all", "also", "among", "and", "another",
+    "any", "are", "because", "been", "before", "being", "between", "both", "but",
+    "can", "could", "does", "doing", "down", "during", "each", "even", "every",
+    "for", "from", "further", "have", "having", "here", "how", "into", "its",
+    "just", "like", "more", "most", "not", "now", "only", "other", "our", "out",
+    "over", "own", "same", "should", "some", "such", "than", "that", "the", "their",
+    "them", "then", "there", "these", "they", "this", "those", "through", "under",
+    "until", "very", "was", "were", "what", "when", "where", "which", "while",
+    "who", "why", "will", "with", "would", "your", "using", "used", "use", "new",
+    "paper", "system", "systems", "model", "models", "data", "code", "based",
+}
 
 
-def _load_queue() -> list[dict]:
-    if not QUEUE_PATH.exists():
-        return []
+def _load_state() -> dict:
+    default = {
+        "commented_ids": [],
+        "author_cooldowns": {},
+        "awaiting_replies": [],
+        "dry_run_log": [],
+    }
+    if not OUTBOUND_STATE_PATH.exists():
+        return default
     try:
-        data = json.loads(QUEUE_PATH.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
+        data = json.loads(OUTBOUND_STATE_PATH.read_text(encoding="utf-8"))
+        for k, v in default.items():
+            data.setdefault(k, v)
+        return data
     except Exception:
-        return []
+        return default
 
 
-def _save_queue(items: list[dict]) -> None:
-    QUEUE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    QUEUE_PATH.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
+def _save_state(state: dict) -> None:
+    OUTBOUND_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    state["dry_run_log"] = state["dry_run_log"][-60:]
+    OUTBOUND_STATE_PATH.write_text(
+        json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
 
-def enqueue_day2_engagement(
-    safe_id: str,
-    title: str,
-    slug: str,
-    article_md: str,
-    is_github: bool = False,
-    draft_url: str | None = None,
+def _parse_dt(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except Exception:
+        try:
+            return parsedate_to_datetime(value).astimezone(timezone.utc)
+        except Exception:
+            return None
+
+
+def _build_session() -> requests.Session:
+    session = requests.Session()
+    sid = os.getenv("SUBSTACK_CONNECT_SID", CONNECT_SID).strip()
+    if sid:
+        session.cookies.set("connect.sid", sid, domain=".substack.com")
+    session.headers.update({
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+    })
+    return session
+
+
+def sync_articles_and_weights() -> tuple[list[dict], list[tuple[str, int]]]:
+    """Fetches RegularBiscotti RSS feed and weights niche keywords by repetition."""
+    feed = feedparser.parse(FEED_URL)
+    articles = []
+    word_counts: Counter = Counter()
+
+    for entry in feed.entries:
+        title = re.sub(r"\s+", " ", entry.get("title", "")).strip()
+        url = entry.get("link", "").strip()
+        raw_summary = entry.get("summary", "") or entry.get("description", "")
+        summary = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_summary)).strip()[:600]
+        if not title or not url:
+            continue
+
+        articles.append({"title": title, "url": url, "summary": summary})
+        title_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", title.lower()) if w not in STOPWORDS]
+        summary_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", summary.lower()) if w not in STOPWORDS]
+        word_counts.update(title_tokens * 2)
+        word_counts.update(summary_tokens)
+
+    return articles, word_counts.most_common(12)
+
+
+def _is_author_on_cooldown(state: dict, author_handle: str, now: datetime) -> bool:
+    if not author_handle:
+        return True
+    last_dt = _parse_dt(state.get("author_cooldowns", {}).get(author_handle.lower()))
+    if not last_dt:
+        return False
+    return (now - last_dt) < timedelta(hours=AUTHOR_COOLDOWN_HOURS)
+def discover_recent_candidates(
+    session: requests.Session,
+    weighted_keywords: list[tuple[str, int]],
+    state: dict,
 ) -> list[dict]:
-    """
-    Generates 3 brief, high-signal Substack comments/Notes using the top 3 ranked viral hooks
-    and appends them to publish/engagement_queue.json for Day-2 posting.
-    """
-    ranked_hooks = select_top_hooks(
-        title=title,
-        summary=article_md[:2500],
-        channel="substack_comment",
-        top_k=3,
+    """Finds Substack Notes & Posts published within 24 hours matching weighted keywords."""
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=MAX_ITEM_AGE_HOURS)
+    seen_ids = set(state.get("commented_ids", []))
+    candidates: dict[str, dict] = {}
+
+    queries = [kw for kw, _ in weighted_keywords[:4]] or ["multi-agent", "agents", "llm", "inference"]
+
+    api_base = "https://substack.com" + "/api/v1"
+    for q in queries:
+        url = f"{api_base}/top/search?query={requests.utils.quote(q)}&type=all&limit=25"
+        try:
+            resp = session.get(url, timeout=15)
+            if resp.status_code != 200:
+                continue
+            payload = resp.json()
+        except Exception:
+            continue
+
+        results = payload.get("items") or payload.get("results") or []
+        for item in results:
+            item_type = item.get("type")
+            if item_type not in ("comment", "post"):
+                continue
+
+            is_note = item_type == "comment"
+            comment_obj = item.get("comment") or {}
+            post_obj = item.get("post") or {}
+            item_id = str((comment_obj.get("id") if is_note else post_obj.get("id")) or "")
+
+            if not item_id:
+                continue
+
+            unique_key = f"{'note' if is_note else 'post'}:{item_id}"
+            if unique_key in seen_ids or unique_key in candidates:
+                continue
+
+            raw_date = comment_obj.get("date") or post_obj.get("post_date") or item.get("created_at")
+            created_dt = _parse_dt(raw_date)
+            if not created_dt or created_dt < cutoff:
+                continue
+
+            author_obj = comment_obj.get("user") or (post_obj.get("publishedBylines") or [{}])[0] or {}
+            author_handle = str(author_obj.get("handle") or author_obj.get("slug") or author_obj.get("id") or "").strip()
+            author_name = str(author_obj.get("name") or author_handle).strip()
+
+            if not author_handle or "regularbiscotti" in author_handle.lower():
+                continue
+            if _is_author_on_cooldown(state, author_handle, now):
+                continue
+
+            text = (
+                comment_obj.get("body")
+                if is_note
+                else f"{post_obj.get('title', '')}\n{post_obj.get('subtitle', '')}\n{post_obj.get('truncated_body_text', '')}"
+            )
+            text = re.sub(r"\s+", " ", str(text or "")).strip()
+            if len(text) < 40:
+                continue
+
+            pub_obj = item.get("publication") or {}
+            pub_base = str(pub_obj.get("base_url") or "").rstrip("/")
+            if not pub_base and post_obj.get("canonical_url"):
+                m = re.match(r"^(https?://[^/]+)", str(post_obj["canonical_url"]))
+                pub_base = m.group(1) if m else "https://substack.com"
+
+            target_url = (
+                f"https://substack.com@{author_handle}/note/c-{item_id}"
+                if is_note
+                else str(post_obj.get("canonical_url") or "")
+            )
+
+            candidates[unique_key] = {
+                "unique_key": unique_key,
+                "kind": "note" if is_note else "post",
+                "item_id": item_id,
+                "pub_base_url": pub_base or "https://substack.com",
+                "author_handle": author_handle,
+                "author_name": author_name,
+                "target_url": target_url,
+                "created_at": created_dt.isoformat(),
+                "text": text[:1600],
+                "matched_query": q,
+            }
+
+        time.sleep(1.5)
+
+    return list(candidates.values())
+
+
+def evaluate_and_draft(client: genai.Client, candidate: dict, articles: list[dict]) -> dict | None:
+    """Scores candidate >= 90% against RegularBiscotti articles and drafts a <=5-word anchor reply."""
+    catalog_text = "\n".join(
+        f"- TITLE: {a['title']} | URL: {a['url']} | SUMMARY: {a['summary'][:220]}"
+        for a in articles[:20]
     )
 
-    leak_rule = (
-        "CRITICAL: Never mention the GitHub repository name, owner, or github.com URL."
-        if is_github else ""
-    )
+    prompt = f"""You are Regular Biscotti, an engineer who benchmarks AI agents in production. Evaluate whether this Substack {candidate['kind']} is a >=90% topical match for one of your published breakdowns, and draft a concise peer reply.
 
-    prompt = f"""You are a staff engineer writing 3 brief, high-signal Substack engagement pieces to publish tomorrow once this article goes live.
+YOUR PUBLISHED ARTICLES:
+{catalog_text}
 
-ARTICLE TITLE: {title}
-TOP 3 RHETORICALLY RANKED HOOK TEMPLATES:
-{json.dumps(ranked_hooks, indent=2, ensure_ascii=False)}
+TARGET SUBSTACK {candidate['kind'].upper()} (by {candidate['author_name']}):
+{candidate['text']}
 
-{leak_rule}
-
-Write 3 distinct, ultra-crisp items (strictly 2-3 short sentences each, zero hashtags, zero corporate fluff):
-1. `author_comment`: A pinned first comment on the published article using Hook #1 to spark technical debate in the replies.
-2. `note_visual`: A Substack Note using Hook #2 (to be paired with the architecture diagram image) that delivers one sharp insight without giving away the whole post.
-3. `note_contrarian`: A text-only Substack Note using Hook #3 that challenges a common assumption from the article.
+RULES:
+1. Score topical alignment from 0 to 100. Be strict: only score >= 90 if the target directly discusses the exact technical problem, architecture, or failure mode covered in one of your articles.
+2. Pick the single best `matched_article_url` and `matched_article_title`.
+3. Create `anchor_phrase`: strictly 3 to 5 lowercase words naming your article's specific angle (e.g., "our multi-agent fallacy benchmarks" or "our latency routing breakdown"). Never include URLs, domains, or clickbait.
+4. Write `comment_text` (strictly 2 to 3 short, conversational sentences, max 55 words total):
+   - Sentence 1: Validate or react directly to a specific detail or claim {candidate['author_name']} made—no generic topic restatements.
+   - Sentence 2–3: Share one concrete engineering failure mode or trade-off from your own testing, naturally weaving in `anchor_phrase` mid-sentence (e.g., "...we hit this exact wall in `anchor_phrase` when...").
+   - BANNED: "Based on...", "You will find...", "In conclusion...", "Great post!", formal essay tone, hashtags, emojis, or raw URLs.
 
 Return ONLY valid JSON:
-[
-  {{"type": "author_comment", "hook_id": "...", "text": "..."}},
-  {{"type": "note_visual", "hook_id": "...", "text": "..."}},
-  {{"type": "note_contrarian", "hook_id": "...", "text": "..."}}
-]
+{{
+  "match_score": 0,
+  "matched_article_url": "",
+  "matched_article_title": "",
+  "anchor_phrase": "",
+  "comment_text": ""
+}}"""
 
-ARTICLE EXCERPT:
-{article_md[:3200]}
-"""
-    raw = get_text_content(lite_llm.invoke(prompt)).strip()
-    raw = re.sub(r"^```(?:json)?|```$", "", raw, flags=re.MULTILINE).strip()
-
-    try:
-        generated = json.loads(raw)
-        if not isinstance(generated, list):
-            generated = []
-    except Exception:
-        generated = []
-
-    if not generated:
-        return []
-
-    queue = _load_queue()
-    # Replace any existing unposted entries for the same safe_id
-    queue = [q for q in queue if not (q.get("safe_id") == safe_id and q.get("status") == "pending")]
-
-    id_match = re.search(r"/post/(\d+)", str(draft_url or ""))
-    post_id = int(id_match.group(1)) if id_match else None
-    arch_asset = f"publish/assets/arch_{safe_id}.png"
-    entry = {
-        "safe_id": safe_id,
-        "post_id": post_id,
-        "title": title,
-        "slug": slug or safe_id,
-        "status": "pending",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "items": [
-            {
-                "type": item.get("type", f"item_{i+1}"),
-                "hook_id": item.get("hook_id", ""),
-                "text": str(item.get("text", "")).strip(),
-                "image_path": arch_asset if item.get("type") == "note_visual" and Path(arch_asset).exists() else None,
-                "posted": False,
-            }
-            for i, item in enumerate(generated[:3])
-            if str(item.get("text", "")).strip()
-        ],
-    }
-    queue.append(entry)
-    _save_queue(queue)
-    print(f"🗂️  [Substack Engager] Queued {len(entry['items'])} Day-2 comments/Notes for '{slug}' -> {QUEUE_PATH}", flush=True)
-    return entry["items"]
-
-
-def _post_live_comment(session: requests.Session, pub_url: str, post_id: int, body_text: str) -> bool:
-    """Posts an author comment on a published Substack post using the authenticated connect.sid cookie."""
-    endpoint = f"{pub_url}/api/v1/post/{post_id}/comment"
-    payload = {"body": body_text, "body_json": None, "ancestor_path": ""}
-    resp = session.post(endpoint, json=payload, timeout=15)
-    return resp.status_code in (200, 201)
-
-
-def _post_substack_note(session: requests.Session, pub_url: str, body_text: str, image_path: str | None = None) -> bool:
-    """Posts a short Substack Note using the authenticated session."""
-    attachment_ids = []
-    if image_path and Path(image_path).exists():
+    for model_name in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
         try:
-            from substack import Api
-            api = Api(cookies_string=f"connect.sid={os.getenv('SUBSTACK_CONNECT_SID', '').strip()}", publication_url=pub_url)
-            uploaded = api.get_image(image_path)
-            img_url = uploaded.get("url") if isinstance(uploaded, dict) else str(uploaded)
-            if img_url:
-                att_resp = session.post(f"{pub_url}/api/v1/comment/attachment", json={"url": img_url, "type": "image"}, timeout=15)
-                if att_resp.status_code in (200, 201):
-                    att_id = att_resp.json().get("id")
-                    if att_id:
-                        attachment_ids.append(att_id)
-        except Exception:
-            pass
-
-    note_payload = {
-        "bodyJson": {
-            "type": "doc",
-            "attrs": {"schemaVersion": "v1"},
-            "content": [{"type": "paragraph", "content": [{"type": "text", "text": body_text}]}],
-        },
-        "attachmentIds": attachment_ids,
-        "replyMinimumRole": "everyone",
-    }
-    resp = session.post("https://substack.com", json=note_payload, timeout=15)
-    return resp.status_code in (200, 201)
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.3,
+                ),
+            )
+            data = json.loads(resp.text)
+            anchor_words = str(data.get("anchor_phrase", "")).strip().split()
+            if len(anchor_words) > 5:
+                data["anchor_phrase"] = " ".join(anchor_words[:5])
+            return data
+        except Exception as err:
+            print(f"   ⚠️ Gemini ({model_name}) error: {err}", flush=True)
+            time.sleep(3)
+    return None
 
 
-def flush_published_engagements(dry_run: bool = False) -> int:
-    """
-    Checks publish/engagement_queue.json on Day 2.
-    For any queued article whose slug is now LIVE on Substack, posts its 3 queued comments/Notes.
-    """
-    queue = _load_queue()
-    pending = [q for q in queue if q.get("status") == "pending"]
-    if not pending:
+def post_outbound_reply(session: requests.Session, candidate: dict, draft: dict) -> str | None:
+    """Posts the comment onto a Substack Post (with inline <=5-word hyperlink) or Note."""
+    anchor = draft["anchor_phrase"].strip()
+    article_url = draft["matched_article_url"].strip()
+    body = draft["comment_text"].strip()
+
+    if candidate["kind"] == "post":
+        if anchor.lower() in body.lower():
+            idx = body.lower().index(anchor.lower())
+            before = body[:idx]
+            matched_span = body[idx:idx + len(anchor)]
+            after = body[idx + len(anchor):]
+            content_nodes = []
+            if before:
+                content_nodes.append({"type": "text", "text": before})
+            content_nodes.append({
+                "type": "text",
+                "text": matched_span,
+                "marks": [{"type": "link", "attrs": {"href": article_url}}],
+            })
+            if after:
+                content_nodes.append({"type": "text", "text": after})
+        else:
+            content_nodes = [{"type": "text", "text": body}]
+
+        payload = {
+            "body": body,
+            "body_json": {
+                "type": "doc",
+                "attrs": {"schemaVersion": "v1"},
+                "content": [{"type": "paragraph", "content": content_nodes}],
+            },
+            "ancestor_path": "",
+        }
+
+        pub_base = str(candidate.get("pub_base_url") or "https://substack.com").rstrip("/")
+        endpoint = f"{pub_base}/api/v1/post/{candidate['item_id']}/comment"
+
+    else:
+        api_base = "https://substack.com" + "/api/v1"
+        if anchor.lower() not in body.lower():
+            body = f"{body} (Covered this in {anchor}.)"
+        payload = {
+            "bodyJson": {
+                "type": "doc",
+                "attrs": {"schemaVersion": "v1"},
+                "content": [{"type": "paragraph", "content": [{"type": "text", "text": body}]}],
+            },
+            "parentCommentId": int(candidate["item_id"]),
+            "replyMinimumRole": "everyone",
+        }
+        endpoint = f"{api_base}/comment/feed"
+
+    resp = session.post(endpoint, json=payload, timeout=20)
+    if resp.status_code in (200, 201):
+        res_json = resp.json()
+        return str(res_json.get("id") or res_json.get("comment", {}).get("id") or "posted")
+    print(f"⚠️ Substack API returned {resp.status_code}: {resp.text[:200]}", flush=True)
+    return None
+
+
+def run_outbound_engager(dry_run: bool | None = None) -> int:
+    is_dry = DRY_RUN if dry_run is None else dry_run
+    api_key = os.getenv("GEMINI_API_KEY", GEMINI_API_KEY).strip()
+    if not api_key:
+        raise RuntimeError("Missing GEMINI_API_KEY")
+
+    state = _load_state()
+    articles, weighted_keywords = sync_articles_and_weights()
+    print(f"📚 Indexed {len(articles)} RegularBiscotti posts | Top keywords: {weighted_keywords[:6]}", flush=True)
+    if not articles:
+        print("⚠️ No articles found in RSS feed; aborting run.", flush=True)
         return 0
 
-    pub_url = os.getenv("SUBSTACK_PUBLICATION_URL", "").strip().rstrip("/")
-    connect_sid = os.getenv("SUBSTACK_CONNECT_SID", "").strip()
-    if not pub_url or not connect_sid:
-        return 0
+    session = _build_session()
+    candidates = discover_recent_candidates(session, weighted_keywords, state)
+    print(f"🔍 Found {len(candidates)} fresh (<24h), non-cooldown candidates.", flush=True)
 
-    session = requests.Session()
-    session.cookies.set("connect.sid", connect_sid, domain=".substack.com")
-    session.headers.update({"User-Agent": "PublishAgency-Engager/1.0", "Content-Type": "application/json"})
+    client = genai.Client(api_key=api_key)
+    comments_posted = 0
+    now_iso = datetime.now(timezone.utc).isoformat()
 
-    total_posted = 0
-    for entry in pending:
-        slug = entry.get("slug", "")
-        post_id = entry.get("post_id")
-        print(f"🎯 [Substack Engager] Posting queued Day-2 engagement for '{slug}'...", flush=True)
+    for cand in candidates:
+        if comments_posted >= MAX_COMMENTS_PER_RUN:
+            break
 
-        for item in entry.get("items", []):
-            if item.get("posted"):
-                continue
-            if dry_run:
-                print(f"   [Dry Run] Would post {item['type']}: {item['text'][:90]}...", flush=True)
-                continue
+        draft = evaluate_and_draft(client, cand, articles)
+        time.sleep(8)
+        if not draft:
+            continue
 
-            ok = False
-            if item["type"] == "author_comment" and post_id:
-                ok = _post_live_comment(session, pub_url, int(post_id), item["text"])
-            else:
-                ok = _post_substack_note(session, pub_url, item["text"], item.get("image_path"))
+        score = int(draft.get("match_score", 0))
+        print(f"   • [{score}%] {cand['kind'].upper()} by @{cand['author_handle']} -> anchor='{draft.get('anchor_phrase')}'", flush=True)
 
-            if ok:
-                item["posted"] = True
-                item["posted_at"] = datetime.now(timezone.utc).isoformat()
-                total_posted += 1
-                print(f"   ✅ Posted {item['type']} ({item.get('hook_id')})", flush=True)
-            else:
-                print(f"   ⚠️ Could not post {item['type']} (Substack endpoint returned non-200)", flush=True)
+        if score < MIN_MATCH_SCORE:
+            continue
 
-        if all(i.get("posted") for i in entry.get("items", [])):
-            entry["status"] = "posted"
+        if is_dry:
+            state["dry_run_log"].append({
+                "timestamp": now_iso,
+                "score": score,
+                "target_url": cand["target_url"],
+                "author_handle": cand["author_handle"],
+                "matched_article": draft["matched_article_url"],
+                "anchor_phrase": draft["anchor_phrase"],
+                "draft_comment": draft["comment_text"],
+            })
+            print(f"🧪 [DRY RUN] Would comment on {cand['target_url']}: {draft['comment_text']}", flush=True)
+            comments_posted += 1
+            continue
 
-    _save_queue(queue)
-    return total_posted
+        posted_id = post_outbound_reply(session, cand, draft)
+        if posted_id:
+            state["commented_ids"].append(cand["unique_key"])
+            state["author_cooldowns"][cand["author_handle"].lower()] = now_iso
+            state["awaiting_replies"].append({
+                "unique_key": cand["unique_key"],
+                "target_url": cand["target_url"],
+                "author_handle": cand["author_handle"],
+                "our_comment_id": posted_id,
+                "our_comment_text": draft["comment_text"],
+                "matched_article_url": draft["matched_article_url"],
+                "anchor_phrase": draft["anchor_phrase"],
+                "posted_at": now_iso,
+                "status": "awaiting_reply",
+            })
+            comments_posted += 1
+            print(f"✅ Posted live comment ({posted_id}) on {cand['target_url']}", flush=True)
+
+    _save_state(state)
+    print(f"🏁 Outbound run finished. Posted/simulated: {comments_posted}/{MAX_COMMENTS_PER_RUN}", flush=True)
+    return comments_posted
+
+
+if __name__ == "__main__":
+    run_outbound_engager()
