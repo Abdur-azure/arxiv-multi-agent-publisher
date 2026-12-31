@@ -31,7 +31,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUBSTACK_CONNECT_SID: ${{ secrets.SUBSTACK_CONNECT_SID }}
-          SUBSTACK_PUBLICATION_URL: "https://substack.com"
+          SUBSTACK_PUBLICATION_URL: ${{ secrets.SUBSTACK_PUBLICATION_URL }}
           SUBSTACK_ENGAGER_DRY_RUN: "true"
         run: python substack_engager.py
 

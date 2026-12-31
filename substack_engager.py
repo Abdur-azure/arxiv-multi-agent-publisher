@@ -23,7 +23,7 @@ from google.genai import types
 
 load_dotenv()
 
-PUBLICATION_URL = os.getenv("SUBSTACK_PUBLICATION_URL", "https://substack.com").rstrip("/")
+PUBLICATION_URL = os.getenv("SUBSTACK_PUBLICATION_URL", "").strip().rstrip("/")
 FEED_URL = f"{PUBLICATION_URL}/feed"
 CONNECT_SID = os.getenv("SUBSTACK_CONNECT_SID", "").strip()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
