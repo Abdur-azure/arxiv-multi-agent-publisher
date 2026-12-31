@@ -385,7 +385,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install lightweight engager dependencies
-        run: pip install requests feedparser google-genai
+        run: pip install requests feedparser google-genai python-dotenv
 
       - name: Run Substack outbound engager
         env:
@@ -395,6 +395,7 @@ jobs:
           SUBSTACK_ENGAGER_DRY_RUN: "true"
         run: python substack_engager.py
 
+
       - name: Persist outbound_state.json
         run: |
           git config user.name "github-actions[bot]"
@@ -402,50 +403,6 @@ jobs:
           git add publish/outbound_state.json
           git diff --staged --quiet || git commit -m "chore: update outbound engager state"
           git push
-</file>
-
-<file path="publish/outbound_state.json">
-{
-  "commented_ids": [
-    "post:230262629"
-  ],
-  "author_cooldowns": {
-    "aiagentssimplified": "2026-12-31T14:54:06.102297+00:00"
-  },
-  "awaiting_replies": [
-    {
-      "unique_key": "post:230262629",
-      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
-      "author_handle": "aiagentssimplified",
-      "our_comment_id": "427195057",
-      "our_comment_text": "Splitting workloads across teams sounds productive until you measure actual completion rates. We hit this exact wall in our multi-agent fallacy data when task handoffs triggered context fragmentation and false verifications that dragged down sequential output by thirty percent.",
-      "matched_article_url": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
-      "anchor_phrase": "our multi-agent fallacy data",
-      "posted_at": "2026-12-31T14:54:06.102297+00:00",
-      "status": "awaiting_reply"
-    }
-  ],
-  "dry_run_log": [
-    {
-      "timestamp": "2026-12-31T14:40:39.312724+00:00",
-      "score": 95,
-      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
-      "author_handle": "aiagentssimplified",
-      "matched_article": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
-      "anchor_phrase": "our multi-agent fallacy analysis",
-      "draft_comment": "Adding more agents often introduces context fragmentation and governance vacuums that degrade performance on sequential tasks. Based on our multi-agent fallacy analysis, you will find that solo agents with robust retry logic frequently outperform complex teams by avoiding the overhead of inter-agent coordination. The real bottleneck is rarely the model's capability but the structural failure of the orchestration layer itself."
-    },
-    {
-      "timestamp": "2026-12-31T14:48:14.900194+00:00",
-      "score": 95,
-      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
-      "author_handle": "aiagentssimplified",
-      "matched_article": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
-      "anchor_phrase": "our multi-agent fallacy benchmarks",
-      "draft_comment": "Adding nodes blindly usually just amplifies context fragmentation rather than solving anything. We hit this exact wall in our multi-agent fallacy benchmarks when coordinating sequential coding tasks caused a sharp thirty percent drop in performance."
-    }
-  ]
-}
 </file>
 
 <file path="agents/__init__.py">
@@ -62746,6 +62703,50 @@ methodology elements adopted and the rationale for non-ported elements, see
 docs/CONTRIBUTORS.md in this repository.
 </file>
 
+<file path="publish/outbound_state.json">
+{
+  "commented_ids": [
+    "post:230262629"
+  ],
+  "author_cooldowns": {
+    "aiagentssimplified": "2026-12-31T14:54:06.102297+00:00"
+  },
+  "awaiting_replies": [
+    {
+      "unique_key": "post:230262629",
+      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
+      "author_handle": "aiagentssimplified",
+      "our_comment_id": "427195057",
+      "our_comment_text": "Splitting workloads across teams sounds productive until you measure actual completion rates. We hit this exact wall in our multi-agent fallacy data when task handoffs triggered context fragmentation and false verifications that dragged down sequential output by thirty percent.",
+      "matched_article_url": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
+      "anchor_phrase": "our multi-agent fallacy data",
+      "posted_at": "2026-12-31T14:54:06.102297+00:00",
+      "status": "awaiting_reply"
+    }
+  ],
+  "dry_run_log": [
+    {
+      "timestamp": "2026-12-31T14:40:39.312724+00:00",
+      "score": 95,
+      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
+      "author_handle": "aiagentssimplified",
+      "matched_article": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
+      "anchor_phrase": "our multi-agent fallacy analysis",
+      "draft_comment": "Adding more agents often introduces context fragmentation and governance vacuums that degrade performance on sequential tasks. Based on our multi-agent fallacy analysis, you will find that solo agents with robust retry logic frequently outperform complex teams by avoiding the overhead of inter-agent coordination. The real bottleneck is rarely the model's capability but the structural failure of the orchestration layer itself."
+    },
+    {
+      "timestamp": "2026-12-31T14:48:14.900194+00:00",
+      "score": 95,
+      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
+      "author_handle": "aiagentssimplified",
+      "matched_article": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
+      "anchor_phrase": "our multi-agent fallacy benchmarks",
+      "draft_comment": "Adding nodes blindly usually just amplifies context fragmentation rather than solving anything. We hit this exact wall in our multi-agent fallacy benchmarks when coordinating sequential coding tasks caused a sharp thirty percent drop in performance."
+    }
+  ]
+}
+</file>
+
 <file path="skills/viral_hooks/hooks_250.md">
 # 250 Viral Hook Templates Prompt Library (Accounts Under 10K Followers)
 
@@ -75786,6 +75787,255 @@ python main.py --mode github --repo owner/name --skip-media --dry-run
 - **Repo snapshot:** `repomix-output.xml` — refreshed automatically via `.git/hooks/pre-commit` when `npx` is available
 </file>
 
+<file path="podcast_generator.py">
+import asyncio
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import edge_tts
+import imageio_ffmpeg
+import config
+from config import lite_llm, flash_llm, get_text_content
+
+HOST_A_VOICE = "en-US-AndrewNeural"  # Skeptical Staff Engineer
+HOST_B_VOICE = "en-US-AvaNeural"     # Lead AI Researcher
+
+
+def _write_podcast_srt(mp3_path: Path, srt_path: Path) -> None:
+    """Generates a timestamped SRT transcript for the podcast via faster-whisper when available."""
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError:
+        return
+
+    try:
+        model = WhisperModel("base.en", device="cpu", compute_type="int8")
+        segments, _ = model.transcribe(str(mp3_path))
+        lines = []
+        for idx, seg in enumerate(segments, start=1):
+            def _ts(s: float) -> str:
+                ms = int(round(max(0.0, s) * 1000))
+                h, r = divmod(ms, 3_600_000)
+                m, r = divmod(r, 60_000)
+                sec, mil = divmod(r, 1000)
+                return f"{h:02d}:{m:02d}:{sec:02d},{mil:03d}"
+
+            txt = seg.text.strip()
+            if txt:
+                lines.append(f"{idx}\n{_ts(seg.start)} --> {_ts(seg.end)}\n{txt}\n")
+        if lines:
+            srt_path.write_text("\n".join(lines), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _generate_dialogue(title: str, research_brief: str) -> list[dict[str, str]]:
+    """Generates a punchy 8-turn (90–120s) two-host engineering debate using 1 LLM call."""
+    prompt = f"""Write a fast-paced, natural 8-turn podcast dialogue (90 to 120 seconds when spoken) between two AI practitioners discussing this paper:
+- "Andrew": Skeptical Staff Infrastructure Engineer (asks about latency, memory overhead, GPU cost, and real-world failure modes).
+- "Ava": Applied AI Researcher (explains the core mechanism clearly with exact numbers from the brief).
+
+PAPER TITLE: {title}
+RESEARCH BRIEF:
+{research_brief[:4000]}
+
+STRICT RULES:
+1. Return ONLY a valid JSON array of 8 objects with keys "speaker" ("Andrew" or "Ava") and "line" (25 to 40 words each).
+2. Alternate speakers starting with "Andrew".
+3. Use natural spoken rhythm (short reactions like "Right, but here's the catch—" or "Exactly, and the numbers back that up:"), NO markdown, NO LaTeX symbols, and NO bullet points.
+"""
+    writer_client = flash_llm if getattr(config, "FREE_TIER_MODE", False) else lite_llm
+    raw = get_text_content(writer_client.invoke(prompt)).strip()
+
+    raw = re.sub(r"^```(?:json)?|```$", "", raw, flags=re.MULTILINE).strip()
+    try:
+        turns = json.loads(raw)
+        if isinstance(turns, list) and len(turns) >= 4:
+            cleaned = []
+            for t in turns[:10]:
+                spk = "Ava" if str(t.get("speaker", "")).strip().lower() == "ava" else "Andrew"
+                line = str(t.get("line", "")).strip()
+                if line:
+                    cleaned.append({"speaker": spk, "line": line})
+            if len(cleaned) >= 4:
+                return cleaned
+    except Exception:
+        pass
+
+    return [
+        {"speaker": "Andrew", "line": f"Welcome back. Today we're digging into {title}. On paper it sounds promising, but where does the real bottleneck live?"},
+        {"speaker": "Ava", "line": "The core bottleneck is unnecessary compute and memory movement during inference, which this architecture cuts down directly."},
+        {"speaker": "Andrew", "line": "Okay, but does that speedup hold up under production load without hurting accuracy?"},
+        {"speaker": "Ava", "line": "Across the reported benchmarks, it preserves baseline quality while delivering measurable latency and throughput gains."},
+    ]
+
+
+async def _render_turn(speaker: str, text: str, out_mp3: Path) -> None:
+    voice = HOST_B_VOICE if speaker == "Ava" else HOST_A_VOICE
+    rate = "+6%" if speaker == "Ava" else "+3%"
+    communicate = edge_tts.Communicate(text, voice, rate=rate)
+    await communicate.save(str(out_mp3))
+
+
+def generate_podcast_episode(safe_id: str, title: str, research_brief: str) -> str | None:
+    """
+    Generates a two-host MP3 podcast breakdown inside publish/assets/podcast_<safe_id>.mp3.
+    Returns 'assets/podcast_<safe_id>.mp3' on success, or None on failure.
+    """
+    out_dir = Path("publish") / "assets"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    work_dir = out_dir / f"_pod_tmp_{safe_id}"
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    final_mp3 = out_dir / f"podcast_{safe_id}.mp3"
+    ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+
+    try:
+        dialogue = _generate_dialogue(title, research_brief)
+        turn_files: list[Path] = []
+
+        for idx, turn in enumerate(dialogue):
+            part_path = work_dir / f"turn_{idx:02d}.mp3"
+            asyncio.run(_render_turn(turn["speaker"], turn["line"], part_path))
+            if part_path.exists():
+                turn_files.append(part_path)
+
+        if not turn_files:
+            return None
+
+                # Generate a 220ms stereo silence clip for natural speaker turn pacing
+        pause_mp3 = work_dir / "pause.mp3"
+        subprocess.run(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "anullsrc=r=24000:cl=mono",
+                "-t",
+                "0.22",
+                "-c:a",
+                "libmp3lame",
+                "-b:a",
+                "128k",
+                str(pause_mp3),
+            ],
+            capture_output=True,
+        )
+
+        interleaved: list[Path] = []
+        for i, p in enumerate(turn_files):
+            interleaved.append(p)
+            if i < len(turn_files) - 1 and pause_mp3.exists():
+                interleaved.append(pause_mp3)
+
+        concat_list = work_dir / "pod_list.txt"
+        concat_list.write_text(
+            "\n".join(f"file '{p.resolve().as_posix()}'" for p in interleaved),
+            encoding="utf-8",
+        )
+
+        # Normalize to -16 LUFS broadcast standard and encode uniform stereo 128kbps MP3
+        audio_filters = ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11"] if getattr(config, "FREE_TIER_MODE", False) else []
+        subprocess.run(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(concat_list),
+                *audio_filters,
+                "-ac",
+                "2",
+                "-ar",
+                "44100",
+                "-c:a",
+                "libmp3lame",
+                "-b:a",
+                "128k",
+                str(final_mp3),
+            ],
+            capture_output=True,
+        )
+
+        if final_mp3.exists():
+            if getattr(config, "FREE_TIER_MODE", False):
+                _write_podcast_srt(final_mp3, out_dir / f"podcast_{safe_id}.srt")
+            shutil.rmtree(work_dir, ignore_errors=True)
+            print(f"🎙️ [Podcast] Generated 2-host audio episode: publish/assets/podcast_{safe_id}.mp3", flush=True)
+            return f"assets/podcast_{safe_id}.mp3"
+        return None
+    except Exception as e:
+        print(f"⚠️ [Podcast] Generation skipped due to error: {e}", flush=True)
+        return None
+</file>
+
+<file path="state.py">
+from typing import TypedDict, List, Dict, Any
+
+class ContentPipelineState(TypedDict):
+    # Input & Paper Metadata
+    raw_transcript: str
+    selected_paper: Dict[str, Any]
+
+    # Phase 1: Extraction & Search Mapping
+    clean_transcript: str
+    extracted_claims: List[str]
+    seo_keywords: Dict[str, object]
+    aeo_questions: List[str]
+    gate1_status: str
+    gate1_feedback: str
+    gate1_retries: int
+
+    # Phase 2: Architecture & Drafting
+    filtered_insights: List[str]
+    article_blueprint: str
+    draft_sections: str
+    draft_with_code: str
+    draft_with_tradeoffs: str
+    gate2_status: str
+    gate2_feedback: str
+    gate2_retries: int
+
+    # Phase 3: SEO, AEO & GEO Optimization
+    draft_aeo: str
+    draft_geo_entities: str
+    draft_with_tables: str
+    draft_with_anchors: str
+    seo_metadata: Dict[str, str]
+    gate3_status: str
+    gate3_feedback: str
+    gate3_retries: int
+
+    # Phase 4: Visuals & De-AI Polish
+    mermaid_diagram: str
+    polished_article: str
+    gate4_status: str
+    gate4_feedback: str
+    gate4_retries: int
+
+    # Phase 5: Packaging & Inbound Distribution
+    json_ld_schema: str
+    social_distribution_pack: str
+    gate5_status: str
+    gate5_feedback: str
+    autorater_score: float
+    autorater_critique: str    
+    human_score: float
+    ai_detection_report: str
+    x_thread_text: str
+    x_reply_to_id: str
+    x_published_ids: List[str]
+    x_reply_actions: List[Dict[str, Any]]
+</file>
+
 <file path="substack_engager.py">
 """
 Outbound Substack Niche Engager for RegularBiscotti (PublishAgency):
@@ -76206,255 +76456,6 @@ def run_outbound_engager(dry_run: bool | None = None) -> int:
 
 if __name__ == "__main__":
     run_outbound_engager()
-</file>
-
-<file path="podcast_generator.py">
-import asyncio
-import json
-import re
-import shutil
-import subprocess
-from pathlib import Path
-
-import edge_tts
-import imageio_ffmpeg
-import config
-from config import lite_llm, flash_llm, get_text_content
-
-HOST_A_VOICE = "en-US-AndrewNeural"  # Skeptical Staff Engineer
-HOST_B_VOICE = "en-US-AvaNeural"     # Lead AI Researcher
-
-
-def _write_podcast_srt(mp3_path: Path, srt_path: Path) -> None:
-    """Generates a timestamped SRT transcript for the podcast via faster-whisper when available."""
-    try:
-        from faster_whisper import WhisperModel
-    except ImportError:
-        return
-
-    try:
-        model = WhisperModel("base.en", device="cpu", compute_type="int8")
-        segments, _ = model.transcribe(str(mp3_path))
-        lines = []
-        for idx, seg in enumerate(segments, start=1):
-            def _ts(s: float) -> str:
-                ms = int(round(max(0.0, s) * 1000))
-                h, r = divmod(ms, 3_600_000)
-                m, r = divmod(r, 60_000)
-                sec, mil = divmod(r, 1000)
-                return f"{h:02d}:{m:02d}:{sec:02d},{mil:03d}"
-
-            txt = seg.text.strip()
-            if txt:
-                lines.append(f"{idx}\n{_ts(seg.start)} --> {_ts(seg.end)}\n{txt}\n")
-        if lines:
-            srt_path.write_text("\n".join(lines), encoding="utf-8")
-    except Exception:
-        pass
-
-
-def _generate_dialogue(title: str, research_brief: str) -> list[dict[str, str]]:
-    """Generates a punchy 8-turn (90–120s) two-host engineering debate using 1 LLM call."""
-    prompt = f"""Write a fast-paced, natural 8-turn podcast dialogue (90 to 120 seconds when spoken) between two AI practitioners discussing this paper:
-- "Andrew": Skeptical Staff Infrastructure Engineer (asks about latency, memory overhead, GPU cost, and real-world failure modes).
-- "Ava": Applied AI Researcher (explains the core mechanism clearly with exact numbers from the brief).
-
-PAPER TITLE: {title}
-RESEARCH BRIEF:
-{research_brief[:4000]}
-
-STRICT RULES:
-1. Return ONLY a valid JSON array of 8 objects with keys "speaker" ("Andrew" or "Ava") and "line" (25 to 40 words each).
-2. Alternate speakers starting with "Andrew".
-3. Use natural spoken rhythm (short reactions like "Right, but here's the catch—" or "Exactly, and the numbers back that up:"), NO markdown, NO LaTeX symbols, and NO bullet points.
-"""
-    writer_client = flash_llm if getattr(config, "FREE_TIER_MODE", False) else lite_llm
-    raw = get_text_content(writer_client.invoke(prompt)).strip()
-
-    raw = re.sub(r"^```(?:json)?|```$", "", raw, flags=re.MULTILINE).strip()
-    try:
-        turns = json.loads(raw)
-        if isinstance(turns, list) and len(turns) >= 4:
-            cleaned = []
-            for t in turns[:10]:
-                spk = "Ava" if str(t.get("speaker", "")).strip().lower() == "ava" else "Andrew"
-                line = str(t.get("line", "")).strip()
-                if line:
-                    cleaned.append({"speaker": spk, "line": line})
-            if len(cleaned) >= 4:
-                return cleaned
-    except Exception:
-        pass
-
-    return [
-        {"speaker": "Andrew", "line": f"Welcome back. Today we're digging into {title}. On paper it sounds promising, but where does the real bottleneck live?"},
-        {"speaker": "Ava", "line": "The core bottleneck is unnecessary compute and memory movement during inference, which this architecture cuts down directly."},
-        {"speaker": "Andrew", "line": "Okay, but does that speedup hold up under production load without hurting accuracy?"},
-        {"speaker": "Ava", "line": "Across the reported benchmarks, it preserves baseline quality while delivering measurable latency and throughput gains."},
-    ]
-
-
-async def _render_turn(speaker: str, text: str, out_mp3: Path) -> None:
-    voice = HOST_B_VOICE if speaker == "Ava" else HOST_A_VOICE
-    rate = "+6%" if speaker == "Ava" else "+3%"
-    communicate = edge_tts.Communicate(text, voice, rate=rate)
-    await communicate.save(str(out_mp3))
-
-
-def generate_podcast_episode(safe_id: str, title: str, research_brief: str) -> str | None:
-    """
-    Generates a two-host MP3 podcast breakdown inside publish/assets/podcast_<safe_id>.mp3.
-    Returns 'assets/podcast_<safe_id>.mp3' on success, or None on failure.
-    """
-    out_dir = Path("publish") / "assets"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    work_dir = out_dir / f"_pod_tmp_{safe_id}"
-    work_dir.mkdir(parents=True, exist_ok=True)
-
-    final_mp3 = out_dir / f"podcast_{safe_id}.mp3"
-    ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
-
-    try:
-        dialogue = _generate_dialogue(title, research_brief)
-        turn_files: list[Path] = []
-
-        for idx, turn in enumerate(dialogue):
-            part_path = work_dir / f"turn_{idx:02d}.mp3"
-            asyncio.run(_render_turn(turn["speaker"], turn["line"], part_path))
-            if part_path.exists():
-                turn_files.append(part_path)
-
-        if not turn_files:
-            return None
-
-                # Generate a 220ms stereo silence clip for natural speaker turn pacing
-        pause_mp3 = work_dir / "pause.mp3"
-        subprocess.run(
-            [
-                ffmpeg_bin,
-                "-y",
-                "-f",
-                "lavfi",
-                "-i",
-                "anullsrc=r=24000:cl=mono",
-                "-t",
-                "0.22",
-                "-c:a",
-                "libmp3lame",
-                "-b:a",
-                "128k",
-                str(pause_mp3),
-            ],
-            capture_output=True,
-        )
-
-        interleaved: list[Path] = []
-        for i, p in enumerate(turn_files):
-            interleaved.append(p)
-            if i < len(turn_files) - 1 and pause_mp3.exists():
-                interleaved.append(pause_mp3)
-
-        concat_list = work_dir / "pod_list.txt"
-        concat_list.write_text(
-            "\n".join(f"file '{p.resolve().as_posix()}'" for p in interleaved),
-            encoding="utf-8",
-        )
-
-        # Normalize to -16 LUFS broadcast standard and encode uniform stereo 128kbps MP3
-        audio_filters = ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11"] if getattr(config, "FREE_TIER_MODE", False) else []
-        subprocess.run(
-            [
-                ffmpeg_bin,
-                "-y",
-                "-f",
-                "concat",
-                "-safe",
-                "0",
-                "-i",
-                str(concat_list),
-                *audio_filters,
-                "-ac",
-                "2",
-                "-ar",
-                "44100",
-                "-c:a",
-                "libmp3lame",
-                "-b:a",
-                "128k",
-                str(final_mp3),
-            ],
-            capture_output=True,
-        )
-
-        if final_mp3.exists():
-            if getattr(config, "FREE_TIER_MODE", False):
-                _write_podcast_srt(final_mp3, out_dir / f"podcast_{safe_id}.srt")
-            shutil.rmtree(work_dir, ignore_errors=True)
-            print(f"🎙️ [Podcast] Generated 2-host audio episode: publish/assets/podcast_{safe_id}.mp3", flush=True)
-            return f"assets/podcast_{safe_id}.mp3"
-        return None
-    except Exception as e:
-        print(f"⚠️ [Podcast] Generation skipped due to error: {e}", flush=True)
-        return None
-</file>
-
-<file path="state.py">
-from typing import TypedDict, List, Dict, Any
-
-class ContentPipelineState(TypedDict):
-    # Input & Paper Metadata
-    raw_transcript: str
-    selected_paper: Dict[str, Any]
-
-    # Phase 1: Extraction & Search Mapping
-    clean_transcript: str
-    extracted_claims: List[str]
-    seo_keywords: Dict[str, object]
-    aeo_questions: List[str]
-    gate1_status: str
-    gate1_feedback: str
-    gate1_retries: int
-
-    # Phase 2: Architecture & Drafting
-    filtered_insights: List[str]
-    article_blueprint: str
-    draft_sections: str
-    draft_with_code: str
-    draft_with_tradeoffs: str
-    gate2_status: str
-    gate2_feedback: str
-    gate2_retries: int
-
-    # Phase 3: SEO, AEO & GEO Optimization
-    draft_aeo: str
-    draft_geo_entities: str
-    draft_with_tables: str
-    draft_with_anchors: str
-    seo_metadata: Dict[str, str]
-    gate3_status: str
-    gate3_feedback: str
-    gate3_retries: int
-
-    # Phase 4: Visuals & De-AI Polish
-    mermaid_diagram: str
-    polished_article: str
-    gate4_status: str
-    gate4_feedback: str
-    gate4_retries: int
-
-    # Phase 5: Packaging & Inbound Distribution
-    json_ld_schema: str
-    social_distribution_pack: str
-    gate5_status: str
-    gate5_feedback: str
-    autorater_score: float
-    autorater_critique: str    
-    human_score: float
-    ai_detection_report: str
-    x_thread_text: str
-    x_reply_to_id: str
-    x_published_ids: List[str]
-    x_reply_actions: List[Dict[str, Any]]
 </file>
 
 <file path="substack_publisher.py">
@@ -77233,30 +77234,6 @@ def apply_deterministic_humanizer(md_text: str) -> str:
     return "\n\n".join(out_blocks)
 </file>
 
-<file path="requirements.txt">
-arxiv
-pandas
-openpyxl
-pypdf
-requests
-langgraph
-langchain-core
-langchain-google-genai
-pydantic
-python-dotenv
-ipykernel
-markdown
-Pillow
-edge-tts
-imageio-ffmpeg
-python-substack
-texthumanize
-transformers
-repomix
-feedparser
-google-genai
-</file>
-
 <file path="VOICE.md">
 > **STRICT BOUNDARY:** Every example phrase, heading, or metric inside this file (e.g., `"12.4% drop"`, `"$42/session"`, `"768 LOC"`, `"3.11 ms Preflight Gate"`) is a formatting illustration only. NEVER copy, paraphrase, or reference any example number, phrase, or scenario from this guide in generated output.
 
@@ -77294,33 +77271,28 @@ google-genai
   - Cite 2–3 verbatim technical excerpts, equations, or exact metrics from the authors inside `>` blockquotes rather than inventing synthetic Python snippets.
 </file>
 
-<file path=".gitignore">
-# Secrets & Environment
-.env
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.ipynb_checkpoints/
-.vscode/
-
-# Temporary PDFs & OS Artifacts
-temp_*.pdf
-.DS_Store
-Thumbs.db
-
-#Claude
-.claude/
-
-vendor/
-node_modules/
-
-publish/*
-!publish/.gitkeep
-!publish/outbound_state.json
-.tmp/
-.cache/
-repomix-output.xml
+<file path="requirements.txt">
+arxiv
+pandas
+openpyxl
+pypdf
+requests
+langgraph
+langchain-core
+langchain-google-genai
+pydantic
+python-dotenv
+ipykernel
+markdown
+Pillow
+edge-tts
+imageio-ffmpeg
+python-substack
+texthumanize
+transformers
+repomix
+feedparser
+google-genai
 </file>
 
 <file path="video_explainer.py">
@@ -78292,6 +78264,35 @@ def generate_explainer_video(safe_id: str, title: str, research_brief: str) -> s
         return None
 </file>
 
+<file path=".gitignore">
+# Secrets & Environment
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+
+# Temporary PDFs & OS Artifacts
+temp_*.pdf
+.DS_Store
+Thumbs.db
+
+#Claude
+.claude/
+
+vendor/
+node_modules/
+
+publish/*
+!publish/.gitkeep
+!publish/outbound_state.json
+.tmp/
+.cache/
+repomix-output.xml
+</file>
+
 <file path="config.py">
 import hashlib
 import json
@@ -78752,176 +78753,6 @@ if __name__ == "__main__":
     )
 </file>
 
-<file path="exporter.py">
-import os
-import re
-import json
-import base64
-import webbrowser
-import requests
-import markdown
-from typing import Dict, Any
-from ingestion import mark_paper_published
-import config
-from config import flash_llm, get_text_content
-from substack_publisher import push_to_substack_draft
-
-
-def _table_to_substack_bullets(md_text: str) -> str:
-    lines, out, headers = md_text.splitlines(), [], []
-    for line in lines:
-        if line.strip().startswith("|") and line.strip().endswith("|"):
-            cells = [c.strip().strip("*") for c in line.strip("|").split("|")]
-            if all(set(c) <= set("-: ") for c in cells):
-                continue
-            if not headers:
-                headers = cells
-            else:
-                row_str = " | ".join(f"**{h}:** {c}" for h, c in zip(headers, cells) if c)
-                out.append(f"- {row_str}")
-        else:
-            headers = []
-            out.append(line)
-    return "\n".join(out)
-
-
-def _mermaid_to_base64_img(match) -> str:
-    raw_mermaid = match.group(1).strip()
-    b64 = base64.urlsafe_b64encode(raw_mermaid.encode("utf-8")).decode("ascii")
-    try:
-        r = requests.get("https://mermaid.ink/img/" + b64, timeout=15)
-        if r.status_code == 200:
-            png_b64 = base64.b64encode(r.content).decode("ascii")
-            return f"![System Architecture Diagram](data:image/png;base64,{png_b64})"
-    except Exception:
-        pass
-    return match.group(0)
-
-
-def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, Any], open_browser: bool = True) -> str:
-    score = result.get("autorater_score", 0.0)
-    confidence = "HIGH" if score >= 7.5 else "LOW"
-
-    os.makedirs("publish", exist_ok=True)
-    bundle_filename = os.path.join("publish", f"bundle_{selected_paper['arxiv_id'].replace('/', '_')}.md")
-
-    with open(bundle_filename, "w", encoding="utf-8") as f:
-        f.write(f"<!-- SEO: {json.dumps(result['seo_metadata'])} -->\n\n")
-        f.write(f"<!-- CONFIDENCE: {confidence} | {result.get('autorater_critique')} -->\n\n")
-        f.write(result["polished_article"])
-        f.write(f"\n\n---\n### Social Distribution Pack\n{result['social_distribution_pack']}")
-
-    if not selected_paper.get("repo_full_name") and not config.DRY_RUN:
-        mark_paper_published(selected_paper, bundle_filename)
-    elif config.DRY_RUN:
-        print("[Dry Run] Skipping queue update.", flush=True)
-    print(f"\nSaved complete bundle to {bundle_filename}!", flush=True)
-    print(f"=== FINAL DECISION: [{confidence} CONFIDENCE] — {result.get('autorater_critique')} ===", flush=True)
-
-    # 1. Initialize html_ready_md FIRST
-    html_ready_md = re.sub(r"```mermaid\s*(.*?)```", _mermaid_to_base64_img, result["polished_article"], flags=re.DOTALL)
-
-    # 2. THEN embed all local PNG assets (chart_*.png and arch_*.png) as base64 data URIs
-    safe_id = selected_paper["arxiv_id"].replace("/", "_")
-    for prefix in ("chart", "arch"):
-        asset_rel = f"assets/{prefix}_{safe_id}.png"
-        asset_full = os.path.join("publish", asset_rel)
-        if os.path.exists(asset_full):
-            img_b64 = base64.b64encode(open(asset_full, "rb").read()).decode("ascii")
-            html_ready_md = html_ready_md.replace(asset_rel, f"data:image/png;base64,{img_b64}")
-            
-    # Convert Markdown tables into Substack-safe bullet lists
-    html_ready_md = _table_to_substack_bullets(html_ready_md)
-
-    # Push private draft with uploaded chart/arch PNGs to Substack
-    if config.DRY_RUN:
-        print("[Dry Run] Skipping Substack draft upload.", flush=True)
-    else:
-        substack_md = _table_to_substack_bullets(result["polished_article"])
-        push_to_substack_draft(substack_md, result.get("seo_metadata", {}), safe_id)
-
-        try:
-            from substack_engager import enqueue_day2_engagement
-            seo_meta = result.get("seo_metadata", {})
-            enqueue_day2_engagement(
-                safe_id=safe_id,
-                title=seo_meta.get("title") or selected_paper.get("title", safe_id),
-                slug=seo_meta.get("slug") or safe_id,
-                article_md=result["polished_article"],
-                is_github=bool(selected_paper.get("repo_full_name")),
-                draft_url=draft_url,
-            )
-        except Exception as q_err:
-            print(f"⚠️ [Substack Engager] Queueing skipped: {q_err}", flush=True)
-
-    html_ready_md += f"\n\n---\n\n## Copy-Paste Distribution & Substack Notes\n\n{result['social_distribution_pack']}"
-    html_body = markdown.markdown(html_ready_md, extensions=["fenced_code"])
-
-    video_rel = f"assets/explainer_{safe_id}.mp4"
-    video_full = os.path.join("publish", video_rel)
-    video_banner = ""
-    if os.path.exists(video_full):
-        video_banner = (
-            '<div style="margin: 24px 0; text-align: center;">'
-            '<video controls style="width: 100%; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);">'
-            f'<source src="{video_rel}" type="video/mp4">'
-            "</video>"
-            '<p style="font-size: 0.85em; color: #666; margin-top: 6px;">'
-            f"Video Explainer — drag <code>publish/{video_rel}</code> directly into Substack"
-            "</p></div>"
-        )
-
-    podcast_rel = f"assets/podcast_{safe_id}.mp3"
-    podcast_full = os.path.join("publish", podcast_rel)
-    podcast_banner = ""
-    if os.path.exists(podcast_full):
-        podcast_banner = (
-            '<div style="margin: 16px 0 24px; padding: 14px 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">'
-            '<div style="font-weight: 600; font-size: 0.92em; margin-bottom: 8px;">🎙️ 2-Host Audio Deep Dive (Andrew &amp; Ava)</div>'
-            f'<audio controls style="width: 100%;"><source src="{podcast_rel}" type="audio/mpeg"></audio>'
-            f'<p style="font-size: 0.8em; color: #64748b; margin: 6px 0 0;">Upload <code>publish/{podcast_rel}</code> into Substack\'s Audio block</p>'
-            "</div>"
-        )
-
-
-
-    html_filename = bundle_filename.replace(".md", ".html")
-    html_doc = f"""<!DOCTYPE html>
-    <html>
-    <head><meta charset="utf-8">
-    </head>
-    <body style='max-width:720px;margin:40px auto;font-family:sans-serif;line-height:1.6'>
-    {video_banner}
-    {podcast_banner}
-    {html_body}
-    </body>
-    </html>"""
-
-    with open(html_filename, "w", encoding="utf-8") as f:
-        f.write(html_doc)
-
-    # Pre-publish link verification gate (flags any broken external URLs in the article)
-    urls = sorted(set(re.findall(r"https?://[^\s)\]>\"']+", result.get("polished_article", ""))))
-    broken_links = []
-    for url in urls[:15]:
-        try:
-            resp = requests.head(url, allow_redirects=True, timeout=6, headers={"User-Agent": "PublishAgency-Preflight/1.0"})
-            if resp.status_code >= 400 and resp.status_code != 403:
-                broken_links.append(f"{url} (HTTP {resp.status_code})")
-        except Exception as link_err:
-            broken_links.append(f"{url} ({type(link_err).__name__})")
-    if broken_links:
-        print(f"⚠️ [Preflight Link Gate] Check unreachable URLs: {broken_links}", flush=True)
-    elif urls:
-        print(f"✅ [Preflight Link Gate] Verified {len(urls)} external link(s).", flush=True)
-
-    if open_browser:
-        webbrowser.open(os.path.abspath(html_filename))
-        print(f"Opened {html_filename} in browser — both chart and Mermaid diagram are rendered!", flush=True)
-
-    return bundle_filename
-</file>
-
 <file path="agents/claude_blog_worker.py">
 import json
 import os
@@ -79312,6 +79143,176 @@ def gemini_claude_blog_worker(state: ContentPipelineState) -> dict:
         "autorater_critique": critique,
         "human_score": 95.0,
     }
+</file>
+
+<file path="exporter.py">
+import os
+import re
+import json
+import base64
+import webbrowser
+import requests
+import markdown
+from typing import Dict, Any
+from ingestion import mark_paper_published
+import config
+from config import flash_llm, get_text_content
+from substack_publisher import push_to_substack_draft
+
+
+def _table_to_substack_bullets(md_text: str) -> str:
+    lines, out, headers = md_text.splitlines(), [], []
+    for line in lines:
+        if line.strip().startswith("|") and line.strip().endswith("|"):
+            cells = [c.strip().strip("*") for c in line.strip("|").split("|")]
+            if all(set(c) <= set("-: ") for c in cells):
+                continue
+            if not headers:
+                headers = cells
+            else:
+                row_str = " | ".join(f"**{h}:** {c}" for h, c in zip(headers, cells) if c)
+                out.append(f"- {row_str}")
+        else:
+            headers = []
+            out.append(line)
+    return "\n".join(out)
+
+
+def _mermaid_to_base64_img(match) -> str:
+    raw_mermaid = match.group(1).strip()
+    b64 = base64.urlsafe_b64encode(raw_mermaid.encode("utf-8")).decode("ascii")
+    try:
+        r = requests.get("https://mermaid.ink/img/" + b64, timeout=15)
+        if r.status_code == 200:
+            png_b64 = base64.b64encode(r.content).decode("ascii")
+            return f"![System Architecture Diagram](data:image/png;base64,{png_b64})"
+    except Exception:
+        pass
+    return match.group(0)
+
+
+def save_and_preview_bundle(result: Dict[str, Any], selected_paper: Dict[str, Any], open_browser: bool = True) -> str:
+    score = result.get("autorater_score", 0.0)
+    confidence = "HIGH" if score >= 7.5 else "LOW"
+
+    os.makedirs("publish", exist_ok=True)
+    bundle_filename = os.path.join("publish", f"bundle_{selected_paper['arxiv_id'].replace('/', '_')}.md")
+
+    with open(bundle_filename, "w", encoding="utf-8") as f:
+        f.write(f"<!-- SEO: {json.dumps(result['seo_metadata'])} -->\n\n")
+        f.write(f"<!-- CONFIDENCE: {confidence} | {result.get('autorater_critique')} -->\n\n")
+        f.write(result["polished_article"])
+        f.write(f"\n\n---\n### Social Distribution Pack\n{result['social_distribution_pack']}")
+
+    if not selected_paper.get("repo_full_name") and not config.DRY_RUN:
+        mark_paper_published(selected_paper, bundle_filename)
+    elif config.DRY_RUN:
+        print("[Dry Run] Skipping queue update.", flush=True)
+    print(f"\nSaved complete bundle to {bundle_filename}!", flush=True)
+    print(f"=== FINAL DECISION: [{confidence} CONFIDENCE] — {result.get('autorater_critique')} ===", flush=True)
+
+    # 1. Initialize html_ready_md FIRST
+    html_ready_md = re.sub(r"```mermaid\s*(.*?)```", _mermaid_to_base64_img, result["polished_article"], flags=re.DOTALL)
+
+    # 2. THEN embed all local PNG assets (chart_*.png and arch_*.png) as base64 data URIs
+    safe_id = selected_paper["arxiv_id"].replace("/", "_")
+    for prefix in ("chart", "arch"):
+        asset_rel = f"assets/{prefix}_{safe_id}.png"
+        asset_full = os.path.join("publish", asset_rel)
+        if os.path.exists(asset_full):
+            img_b64 = base64.b64encode(open(asset_full, "rb").read()).decode("ascii")
+            html_ready_md = html_ready_md.replace(asset_rel, f"data:image/png;base64,{img_b64}")
+            
+    # Convert Markdown tables into Substack-safe bullet lists
+    html_ready_md = _table_to_substack_bullets(html_ready_md)
+
+    # Push private draft with uploaded chart/arch PNGs to Substack
+    if config.DRY_RUN:
+        print("[Dry Run] Skipping Substack draft upload.", flush=True)
+    else:
+        substack_md = _table_to_substack_bullets(result["polished_article"])
+        push_to_substack_draft(substack_md, result.get("seo_metadata", {}), safe_id)
+
+        try:
+            from substack_engager import enqueue_day2_engagement
+            seo_meta = result.get("seo_metadata", {})
+            enqueue_day2_engagement(
+                safe_id=safe_id,
+                title=seo_meta.get("title") or selected_paper.get("title", safe_id),
+                slug=seo_meta.get("slug") or safe_id,
+                article_md=result["polished_article"],
+                is_github=bool(selected_paper.get("repo_full_name")),
+                draft_url=draft_url,
+            )
+        except Exception as q_err:
+            print(f"⚠️ [Substack Engager] Queueing skipped: {q_err}", flush=True)
+
+    html_ready_md += f"\n\n---\n\n## Copy-Paste Distribution & Substack Notes\n\n{result['social_distribution_pack']}"
+    html_body = markdown.markdown(html_ready_md, extensions=["fenced_code"])
+
+    video_rel = f"assets/explainer_{safe_id}.mp4"
+    video_full = os.path.join("publish", video_rel)
+    video_banner = ""
+    if os.path.exists(video_full):
+        video_banner = (
+            '<div style="margin: 24px 0; text-align: center;">'
+            '<video controls style="width: 100%; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);">'
+            f'<source src="{video_rel}" type="video/mp4">'
+            "</video>"
+            '<p style="font-size: 0.85em; color: #666; margin-top: 6px;">'
+            f"Video Explainer — drag <code>publish/{video_rel}</code> directly into Substack"
+            "</p></div>"
+        )
+
+    podcast_rel = f"assets/podcast_{safe_id}.mp3"
+    podcast_full = os.path.join("publish", podcast_rel)
+    podcast_banner = ""
+    if os.path.exists(podcast_full):
+        podcast_banner = (
+            '<div style="margin: 16px 0 24px; padding: 14px 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">'
+            '<div style="font-weight: 600; font-size: 0.92em; margin-bottom: 8px;">🎙️ 2-Host Audio Deep Dive (Andrew &amp; Ava)</div>'
+            f'<audio controls style="width: 100%;"><source src="{podcast_rel}" type="audio/mpeg"></audio>'
+            f'<p style="font-size: 0.8em; color: #64748b; margin: 6px 0 0;">Upload <code>publish/{podcast_rel}</code> into Substack\'s Audio block</p>'
+            "</div>"
+        )
+
+
+
+    html_filename = bundle_filename.replace(".md", ".html")
+    html_doc = f"""<!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8">
+    </head>
+    <body style='max-width:720px;margin:40px auto;font-family:sans-serif;line-height:1.6'>
+    {video_banner}
+    {podcast_banner}
+    {html_body}
+    </body>
+    </html>"""
+
+    with open(html_filename, "w", encoding="utf-8") as f:
+        f.write(html_doc)
+
+    # Pre-publish link verification gate (flags any broken external URLs in the article)
+    urls = sorted(set(re.findall(r"https?://[^\s)\]>\"']+", result.get("polished_article", ""))))
+    broken_links = []
+    for url in urls[:15]:
+        try:
+            resp = requests.head(url, allow_redirects=True, timeout=6, headers={"User-Agent": "PublishAgency-Preflight/1.0"})
+            if resp.status_code >= 400 and resp.status_code != 403:
+                broken_links.append(f"{url} (HTTP {resp.status_code})")
+        except Exception as link_err:
+            broken_links.append(f"{url} ({type(link_err).__name__})")
+    if broken_links:
+        print(f"⚠️ [Preflight Link Gate] Check unreachable URLs: {broken_links}", flush=True)
+    elif urls:
+        print(f"✅ [Preflight Link Gate] Verified {len(urls)} external link(s).", flush=True)
+
+    if open_browser:
+        webbrowser.open(os.path.abspath(html_filename))
+        print(f"Opened {html_filename} in browser — both chart and Mermaid diagram are rendered!", flush=True)
+
+    return bundle_filename
 </file>
 
 </files>

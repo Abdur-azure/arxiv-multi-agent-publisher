@@ -25,7 +25,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install lightweight engager dependencies
-        run: pip install requests feedparser google-genai
+        run: pip install requests feedparser google-genai python-dotenv
 
       - name: Run Substack outbound engager
         env:
@@ -34,6 +34,7 @@ jobs:
           SUBSTACK_PUBLICATION_URL: "https://substack.com"
           SUBSTACK_ENGAGER_DRY_RUN: "true"
         run: python substack_engager.py
+
 
       - name: Persist outbound_state.json
         run: |
