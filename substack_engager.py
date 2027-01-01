@@ -102,9 +102,13 @@ def _build_session() -> requests.Session:
     return session
 
 
-def sync_articles_and_weights() -> tuple[list[dict], list[tuple[str, int]]]:
-    """Fetches RegularBiscotti RSS feed and weights niche keywords by repetition."""
-    feed = feedparser.parse(FEED_URL)
+def sync_articles_and_weights(session: requests.Session) -> tuple[list[dict], list[tuple[str, int]]]:
+    """Fetches RegularBiscotti RSS feed via authenticated browser session and weights keywords."""
+    resp = session.get(FEED_URL, headers={"Accept": "application/rss+xml, application/xml, text/xml"}, timeout=20)
+    if resp.status_code != 200:
+        print(f"⚠️ RSS fetch HTTP {resp.status_code} from {FEED_URL}: {resp.text[:160]}", flush=True)
+        return [], []
+    feed = feedparser.parse(resp.text)
     articles = []
     word_counts: Counter = Counter()
 
@@ -349,13 +353,13 @@ def run_outbound_engager(dry_run: bool | None = None) -> int:
         raise RuntimeError("Missing GEMINI_API_KEY")
 
     state = _load_state()
-    articles, weighted_keywords = sync_articles_and_weights()
+    session = _build_session()
+    articles, weighted_keywords = sync_articles_and_weights(session)
     print(f"📚 Indexed {len(articles)} RegularBiscotti posts | Top keywords: {weighted_keywords[:6]}", flush=True)
     if not articles:
         print("⚠️ No articles found in RSS feed; aborting run.", flush=True)
         return 0
 
-    session = _build_session()
     candidates = discover_recent_candidates(session, weighted_keywords, state)
     print(f"🔍 Found {len(candidates)} fresh (<24h), non-cooldown candidates.", flush=True)
 
