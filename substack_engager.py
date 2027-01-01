@@ -102,32 +102,43 @@ def _build_session() -> requests.Session:
     return session
 
 
-def sync_articles_and_weights(session: requests.Session) -> tuple[list[dict], list[tuple[str, int]]]:
-    """Fetches RegularBiscotti RSS feed via authenticated browser session and weights keywords."""
-    resp = session.get(FEED_URL, headers={"Accept": "application/rss+xml, application/xml, text/xml"}, timeout=20)
-    if resp.status_code != 200:
-        print(f"⚠️ RSS fetch HTTP {resp.status_code} from {FEED_URL}: {resp.text[:160]}", flush=True)
-        return [], []
-    feed = feedparser.parse(resp.text)
+def sync_articles_and_weights(session: requests.Session, state: dict) -> tuple[list[dict], list[tuple[str, int]]]:
+    """Fetches RegularBiscotti posts via JSON archive API (Cloudflare-safe) with state cache fallback."""
     articles = []
+    api_url = f"{PUBLICATION_URL}/api/v1/archive?sort=new&limit=30"
+
+    try:
+        resp = session.get(api_url, timeout=20)
+        if resp.status_code == 200:
+            raw_data = resp.json()
+            posts = raw_data.get("posts", []) if isinstance(raw_data, dict) else raw_data
+            for item in posts:
+                title = re.sub(r"\s+", " ", str(item.get("title") or "")).strip()
+                url = str(item.get("canonical_url") or "").strip()
+                raw_desc = str(item.get("description") or item.get("subtitle") or item.get("truncated_body_text") or "")
+                summary = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_desc)).strip()[:600]
+                if title and url:
+                    articles.append({"title": title, "url": url, "summary": summary})
+        else:
+            print(f"⚠️ Archive API HTTP {resp.status_code}", flush=True)
+    except Exception as err:
+        print(f"⚠️ Archive API error: {err}", flush=True)
+
+    if articles:
+        state["cached_articles"] = articles[:30]
+    else:
+        articles = state.get("cached_articles", [])
+        if articles:
+            print(f"♻️ Loaded {len(articles)} articles from outbound_state.json cache.", flush=True)
+
     word_counts: Counter = Counter()
-
-    for entry in feed.entries:
-        title = re.sub(r"\s+", " ", entry.get("title", "")).strip()
-        url = entry.get("link", "").strip()
-        raw_summary = entry.get("summary", "") or entry.get("description", "")
-        summary = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_summary)).strip()[:600]
-        if not title or not url:
-            continue
-
-        articles.append({"title": title, "url": url, "summary": summary})
-        title_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", title.lower()) if w not in STOPWORDS]
-        summary_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", summary.lower()) if w not in STOPWORDS]
+    for a in articles:
+        title_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", a["title"].lower()) if w not in STOPWORDS]
+        summary_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", a["summary"].lower()) if w not in STOPWORDS]
         word_counts.update(title_tokens * 2)
         word_counts.update(summary_tokens)
 
     return articles, word_counts.most_common(12)
-
 
 def _is_author_on_cooldown(state: dict, author_handle: str, now: datetime) -> bool:
     if not author_handle:
@@ -136,6 +147,7 @@ def _is_author_on_cooldown(state: dict, author_handle: str, now: datetime) -> bo
     if not last_dt:
         return False
     return (now - last_dt) < timedelta(hours=AUTHOR_COOLDOWN_HOURS)
+
 def discover_recent_candidates(
     session: requests.Session,
     weighted_keywords: list[tuple[str, int]],
@@ -229,7 +241,6 @@ def discover_recent_candidates(
         time.sleep(1.5)
 
     return list(candidates.values())
-
 
 def evaluate_and_draft(client: genai.Client, candidate: dict, articles: list[dict]) -> dict | None:
     """Scores candidate >= 90% against RegularBiscotti articles and drafts a <=5-word anchor reply."""
@@ -354,7 +365,7 @@ def run_outbound_engager(dry_run: bool | None = None) -> int:
 
     state = _load_state()
     session = _build_session()
-    articles, weighted_keywords = sync_articles_and_weights(session)
+    articles, weighted_keywords = sync_articles_and_weights(session, state)
     print(f"📚 Indexed {len(articles)} RegularBiscotti posts | Top keywords: {weighted_keywords[:6]}", flush=True)
     if not articles:
         print("⚠️ No articles found in RSS feed; aborting run.", flush=True)

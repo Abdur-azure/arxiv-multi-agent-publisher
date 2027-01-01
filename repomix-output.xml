@@ -76812,6 +76812,67 @@ def apply_deterministic_humanizer(md_text: str) -> str:
     return "\n\n".join(out_blocks)
 </file>
 
+<file path="VOICE.md">
+> **STRICT BOUNDARY:** Every example phrase, heading, or metric inside this file (e.g., `"12.4% drop"`, `"$42/session"`, `"768 LOC"`, `"3.11 ms Preflight Gate"`) is a formatting illustration only. NEVER copy, paraphrase, or reference any example number, phrase, or scenario from this guide in generated output.
+
+# Editorial Voice & Style Guide
+
+## Persona & Attitude
+- **Role:** Pragmatic, battle-tested staff AI/distributed-systems engineer who has shipped production pipelines.
+- **Stance:** Skeptical of hype and over-engineering. Prioritize determinism, latency, reliability, and cost-per-successful-outcome over flashy benchmarks.
+- **Directness:** Blunt, opinionated, and practical. Call out hidden trade-offs immediately.
+
+## Sentence & Paragraph Rhythm
+- **Opening Hook:** Start with a punchy, contrarian thesis statement (1–2 sentences) in production.
+- **Short Paragraphs:** Keep paragraphs tight (2–4 sentences max). Mix declarative rules ("Here is the rule I stick to in production:") with rhetorical reality-check questions ("For an internal batch job? Is it worth it?").
+- **Evidence-First Openings:** NEVER open an article or section with a lecturing imperative ("Stop relying on...", "Stop writing...", "Stop using..."). Lead with a concrete engineering failure, benchmark anomaly, or architectural constraint from the paper.
+
+## Vocabulary & Formatting
+- **Grounded Engineering Terms:** Use concrete systems terminology (SLAs, deterministic checks, retries, state, latency, ablation, failure modes) rather than vague buzzwords.
+- **Substack-Safe Tables:** Keep Markdown comparison tables compact (3–4 columns, max 5 rows) so they convert cleanly into scannable Substack bullet lists.
+- **Strict Anti-Slop Ban List:** NEVER use "delve," "tapestry," "testament," "landscape," "in today's fast-paced world," "game-changer," "magic bullet," "silver bullet," "unlock," "harness," "paradigm shift," "at its core," "when it comes to," or "revolutionize."
+- **Banned Contrast Cliches:** NEVER write "it's not X, it's Y", "isn't just X—it's Y", or "is an operational upgrade, not a magic bullet." State what the mechanism actually does directly.
+
+## Anti-Detection & Human Cadence Rules (Mandatory)
+- **Extreme Sentence Burstiness:** Never write three sentences of similar length in a row. Deliberately mix ultra-short fragments (3–6 words) with longer, multi-clause technical explanations (25–35 words).
+- **Zero Formulaic Transitions:** NEVER start paragraphs or sentences with "Furthermore," "Moreover," "Additionally," "In conclusion," "Crucially," "Ultimately," "Notably," or "It is worth noting."
+- **Colloquial Contractions & Asides:** Always use contractions ("it's," "don't," "won't," "that's") and occasional parenthetical engineer asides (like this, because real humans interrupt their own thoughts).
+- **Concrete Numbers Over Adjectives:** Replace vague modifiers ("significant improvement," "brutal economics," "massive vulnerability") with raw figures ("12.4% drop," "$42/session," "768 LOC").
+
+
+## Dynamic Article Structure & Visual Rules
+- **No Cookie-Cutter Headings:** NEVER use generic template H2s like "The Core Bottleneck," "Benchmark & Ablation Reality Check," "Production Trade-Offs," or "Engineering Takeaway." Write sharp, domain-specific H2 headings grounded in the paper's actual mechanisms and numbers (e.g., "Why Prose Prompts Fail at 10,000 States" or "Inside the 3.11 ms Preflight Gate").
+- **Follow the Assigned Archetype:** Use the specific narrative arc assigned in the prompt for this paper (Failure Post-Mortem, Benchmark Teardown, Contrarian Shift, or Builder's Field Note) so consecutive posts never share the same cadence.
+- **Required Visual & Evidence Anchors:**
+  - Place `[DIAGRAM: architecture]` immediately under the section explaining how the system works.
+  - Place `[CHART: benchmarks]` immediately under the section auditing the experimental results, paired with a compact 3–4 column comparison table.
+  - Cite 2–3 verbatim technical excerpts, equations, or exact metrics from the authors inside `>` blockquotes rather than inventing synthetic Python snippets.
+</file>
+
+<file path="requirements.txt">
+arxiv
+pandas
+openpyxl
+pypdf
+requests
+langgraph
+langchain-core
+langchain-google-genai
+pydantic
+python-dotenv
+ipykernel
+markdown
+Pillow
+edge-tts
+imageio-ffmpeg
+python-substack
+texthumanize
+transformers
+repomix
+feedparser
+google-genai
+</file>
+
 <file path="substack_engager.py">
 """
 Outbound Substack Niche Engager for RegularBiscotti (PublishAgency):
@@ -76917,32 +76978,43 @@ def _build_session() -> requests.Session:
     return session
 
 
-def sync_articles_and_weights(session: requests.Session) -> tuple[list[dict], list[tuple[str, int]]]:
-    """Fetches RegularBiscotti RSS feed via authenticated browser session and weights keywords."""
-    resp = session.get(FEED_URL, headers={"Accept": "application/rss+xml, application/xml, text/xml"}, timeout=20)
-    if resp.status_code != 200:
-        print(f"⚠️ RSS fetch HTTP {resp.status_code} from {FEED_URL}: {resp.text[:160]}", flush=True)
-        return [], []
-    feed = feedparser.parse(resp.text)
+def sync_articles_and_weights(session: requests.Session, state: dict) -> tuple[list[dict], list[tuple[str, int]]]:
+    """Fetches RegularBiscotti posts via JSON archive API (Cloudflare-safe) with state cache fallback."""
     articles = []
+    api_url = f"{PUBLICATION_URL}/api/v1/archive?sort=new&limit=30"
+
+    try:
+        resp = session.get(api_url, timeout=20)
+        if resp.status_code == 200:
+            raw_data = resp.json()
+            posts = raw_data.get("posts", []) if isinstance(raw_data, dict) else raw_data
+            for item in posts:
+                title = re.sub(r"\s+", " ", str(item.get("title") or "")).strip()
+                url = str(item.get("canonical_url") or "").strip()
+                raw_desc = str(item.get("description") or item.get("subtitle") or item.get("truncated_body_text") or "")
+                summary = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_desc)).strip()[:600]
+                if title and url:
+                    articles.append({"title": title, "url": url, "summary": summary})
+        else:
+            print(f"⚠️ Archive API HTTP {resp.status_code}", flush=True)
+    except Exception as err:
+        print(f"⚠️ Archive API error: {err}", flush=True)
+
+    if articles:
+        state["cached_articles"] = articles[:30]
+    else:
+        articles = state.get("cached_articles", [])
+        if articles:
+            print(f"♻️ Loaded {len(articles)} articles from outbound_state.json cache.", flush=True)
+
     word_counts: Counter = Counter()
-
-    for entry in feed.entries:
-        title = re.sub(r"\s+", " ", entry.get("title", "")).strip()
-        url = entry.get("link", "").strip()
-        raw_summary = entry.get("summary", "") or entry.get("description", "")
-        summary = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_summary)).strip()[:600]
-        if not title or not url:
-            continue
-
-        articles.append({"title": title, "url": url, "summary": summary})
-        title_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", title.lower()) if w not in STOPWORDS]
-        summary_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", summary.lower()) if w not in STOPWORDS]
+    for a in articles:
+        title_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", a["title"].lower()) if w not in STOPWORDS]
+        summary_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", a["summary"].lower()) if w not in STOPWORDS]
         word_counts.update(title_tokens * 2)
         word_counts.update(summary_tokens)
 
     return articles, word_counts.most_common(12)
-
 
 def _is_author_on_cooldown(state: dict, author_handle: str, now: datetime) -> bool:
     if not author_handle:
@@ -76951,6 +77023,7 @@ def _is_author_on_cooldown(state: dict, author_handle: str, now: datetime) -> bo
     if not last_dt:
         return False
     return (now - last_dt) < timedelta(hours=AUTHOR_COOLDOWN_HOURS)
+
 def discover_recent_candidates(
     session: requests.Session,
     weighted_keywords: list[tuple[str, int]],
@@ -77044,7 +77117,6 @@ def discover_recent_candidates(
         time.sleep(1.5)
 
     return list(candidates.values())
-
 
 def evaluate_and_draft(client: genai.Client, candidate: dict, articles: list[dict]) -> dict | None:
     """Scores candidate >= 90% against RegularBiscotti articles and drafts a <=5-word anchor reply."""
@@ -77169,7 +77241,7 @@ def run_outbound_engager(dry_run: bool | None = None) -> int:
 
     state = _load_state()
     session = _build_session()
-    articles, weighted_keywords = sync_articles_and_weights(session)
+    articles, weighted_keywords = sync_articles_and_weights(session, state)
     print(f"📚 Indexed {len(articles)} RegularBiscotti posts | Top keywords: {weighted_keywords[:6]}", flush=True)
     if not articles:
         print("⚠️ No articles found in RSS feed; aborting run.", flush=True)
@@ -77236,67 +77308,6 @@ def run_outbound_engager(dry_run: bool | None = None) -> int:
 
 if __name__ == "__main__":
     run_outbound_engager()
-</file>
-
-<file path="VOICE.md">
-> **STRICT BOUNDARY:** Every example phrase, heading, or metric inside this file (e.g., `"12.4% drop"`, `"$42/session"`, `"768 LOC"`, `"3.11 ms Preflight Gate"`) is a formatting illustration only. NEVER copy, paraphrase, or reference any example number, phrase, or scenario from this guide in generated output.
-
-# Editorial Voice & Style Guide
-
-## Persona & Attitude
-- **Role:** Pragmatic, battle-tested staff AI/distributed-systems engineer who has shipped production pipelines.
-- **Stance:** Skeptical of hype and over-engineering. Prioritize determinism, latency, reliability, and cost-per-successful-outcome over flashy benchmarks.
-- **Directness:** Blunt, opinionated, and practical. Call out hidden trade-offs immediately.
-
-## Sentence & Paragraph Rhythm
-- **Opening Hook:** Start with a punchy, contrarian thesis statement (1–2 sentences) in production.
-- **Short Paragraphs:** Keep paragraphs tight (2–4 sentences max). Mix declarative rules ("Here is the rule I stick to in production:") with rhetorical reality-check questions ("For an internal batch job? Is it worth it?").
-- **Evidence-First Openings:** NEVER open an article or section with a lecturing imperative ("Stop relying on...", "Stop writing...", "Stop using..."). Lead with a concrete engineering failure, benchmark anomaly, or architectural constraint from the paper.
-
-## Vocabulary & Formatting
-- **Grounded Engineering Terms:** Use concrete systems terminology (SLAs, deterministic checks, retries, state, latency, ablation, failure modes) rather than vague buzzwords.
-- **Substack-Safe Tables:** Keep Markdown comparison tables compact (3–4 columns, max 5 rows) so they convert cleanly into scannable Substack bullet lists.
-- **Strict Anti-Slop Ban List:** NEVER use "delve," "tapestry," "testament," "landscape," "in today's fast-paced world," "game-changer," "magic bullet," "silver bullet," "unlock," "harness," "paradigm shift," "at its core," "when it comes to," or "revolutionize."
-- **Banned Contrast Cliches:** NEVER write "it's not X, it's Y", "isn't just X—it's Y", or "is an operational upgrade, not a magic bullet." State what the mechanism actually does directly.
-
-## Anti-Detection & Human Cadence Rules (Mandatory)
-- **Extreme Sentence Burstiness:** Never write three sentences of similar length in a row. Deliberately mix ultra-short fragments (3–6 words) with longer, multi-clause technical explanations (25–35 words).
-- **Zero Formulaic Transitions:** NEVER start paragraphs or sentences with "Furthermore," "Moreover," "Additionally," "In conclusion," "Crucially," "Ultimately," "Notably," or "It is worth noting."
-- **Colloquial Contractions & Asides:** Always use contractions ("it's," "don't," "won't," "that's") and occasional parenthetical engineer asides (like this, because real humans interrupt their own thoughts).
-- **Concrete Numbers Over Adjectives:** Replace vague modifiers ("significant improvement," "brutal economics," "massive vulnerability") with raw figures ("12.4% drop," "$42/session," "768 LOC").
-
-
-## Dynamic Article Structure & Visual Rules
-- **No Cookie-Cutter Headings:** NEVER use generic template H2s like "The Core Bottleneck," "Benchmark & Ablation Reality Check," "Production Trade-Offs," or "Engineering Takeaway." Write sharp, domain-specific H2 headings grounded in the paper's actual mechanisms and numbers (e.g., "Why Prose Prompts Fail at 10,000 States" or "Inside the 3.11 ms Preflight Gate").
-- **Follow the Assigned Archetype:** Use the specific narrative arc assigned in the prompt for this paper (Failure Post-Mortem, Benchmark Teardown, Contrarian Shift, or Builder's Field Note) so consecutive posts never share the same cadence.
-- **Required Visual & Evidence Anchors:**
-  - Place `[DIAGRAM: architecture]` immediately under the section explaining how the system works.
-  - Place `[CHART: benchmarks]` immediately under the section auditing the experimental results, paired with a compact 3–4 column comparison table.
-  - Cite 2–3 verbatim technical excerpts, equations, or exact metrics from the authors inside `>` blockquotes rather than inventing synthetic Python snippets.
-</file>
-
-<file path="requirements.txt">
-arxiv
-pandas
-openpyxl
-pypdf
-requests
-langgraph
-langchain-core
-langchain-google-genai
-pydantic
-python-dotenv
-ipykernel
-markdown
-Pillow
-edge-tts
-imageio-ffmpeg
-python-substack
-texthumanize
-transformers
-repomix
-feedparser
-google-genai
 </file>
 
 <file path="video_explainer.py">
