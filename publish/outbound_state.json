@@ -1,11 +1,13 @@
 {
   "commented_ids": [
     "post:230262629",
-    "post:231768225"
+    "post:231768225",
+    "post:231991829"
   ],
   "author_cooldowns": {
     "aiagentssimplified": "2026-12-31T14:54:06.102297+00:00",
-    "claudeforeveryone": "2027-01-01T15:07:05.404911+00:00"
+    "claudeforeveryone": "2027-01-01T15:07:05.404911+00:00",
+    "productsnailed": "2027-01-01T23:56:41.191835+00:00"
   },
   "awaiting_replies": [
     {
@@ -31,6 +33,20 @@
       "matched_article_url": "https://regularbiscotti.substack.com/p/ai-agent-teams-vs-solo-agents",
       "anchor_phrase": "our multi-agent fallacy benchmarks",
       "posted_at": "2027-01-01T15:07:05.404911+00:00",
+      "status": "awaiting_reply"
+    },
+    {
+      "unique_key": "post:231991829",
+      "kind": "post",
+      "item_id": "231991829",
+      "pub_base_url": "https://productsnailed.substack.com",
+      "target_url": "https://productsnailed.substack.com/p/building-a-multi-agent-engineering",
+      "author_handle": "productsnailed",
+      "our_comment_id": "428555113",
+      "our_comment_text": "Turning Claude into a product team sounds neat on paper until state synchronization breaks down. We hit this exact wall in our multi-agent fallacy benchmarks when context fragmentation and false verification made sequential coding tasks 30% slower instead of helping.",
+      "matched_article_url": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
+      "anchor_phrase": "our multi-agent fallacy benchmarks",
+      "posted_at": "2027-01-01T23:56:41.191835+00:00",
       "status": "awaiting_reply"
     }
   ],
@@ -73,6 +89,11 @@
     }
   ],
   "cached_articles": [
+    {
+      "title": "Why Stepwise ReAct Loops Fail in Production Agent Pipelines",
+      "url": "https://regularbiscotti.substack.com/p/react-loops-state-machine-plans",
+      "summary": "Discover why stepwise ReAct loops break production agent pipelines, and learn how deterministic state-machine plans cut token overhead and boost reliability."
+    },
     {
       "title": "Why Autonomous Science Agents Fail at L6 Proofs (And How Human-Agent Loops Beat the Oracle)",
       "url": "https://regularbiscotti.substack.com/p/why-autonomous-science-agents-fail-l6-proofs",
@@ -167,11 +188,6 @@
       "title": "CoEvoke Explained: How Controlled Perturbations Fix Multi-Agent AI Training",
       "url": "https://regularbiscotti.substack.com/p/coevoke-explained-controlled-perturbations-multi-agent-ai-training",
       "summary": "Discover how CoEvoke uses controlled runtime perturbations and restricted reference guidance to collect multi-agent trajectories and train high-performing control roles."
-    },
-    {
-      "title": "Specializing LLM Agents for Natural Language GUI Test Execution",
-      "url": "https://regularbiscotti.substack.com/p/specializing-llm-agents-natural-language-gui-test-execution",
-      "summary": "Discover how a five-agent decomposition strategy and verified navigation mechanisms fix silent evaluation failures in LLM-driven GUI testing across local open-weights models."
     }
   ]
 }
