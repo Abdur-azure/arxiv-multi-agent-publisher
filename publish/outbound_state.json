@@ -1,9 +1,11 @@
 {
   "commented_ids": [
-    "post:230262629"
+    "post:230262629",
+    "post:231768225"
   ],
   "author_cooldowns": {
-    "aiagentssimplified": "2026-12-31T14:54:06.102297+00:00"
+    "aiagentssimplified": "2026-12-31T14:54:06.102297+00:00",
+    "claudeforeveryone": "2027-01-01T15:07:05.404911+00:00"
   },
   "awaiting_replies": [
     {
@@ -15,6 +17,20 @@
       "matched_article_url": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
       "anchor_phrase": "our multi-agent fallacy data",
       "posted_at": "2026-12-31T14:54:06.102297+00:00",
+      "status": "awaiting_reply"
+    },
+    {
+      "unique_key": "post:231768225",
+      "kind": "post",
+      "item_id": "231768225",
+      "pub_base_url": "https://claudeforeveryone.substack.com",
+      "target_url": "https://claudeforeveryone.substack.com/p/20-ai-predictions-that-could-change",
+      "author_handle": "claudeforeveryone",
+      "our_comment_id": "428114078",
+      "our_comment_text": "Predicting widespread enterprise digital employees by 2027 ignores the coordination overhead we measured during our multi-agent fallacy benchmarks. Splitting sequential workflows across autonomous worker nodes routinely drops success rates by thirty percent due to context fragmentation.",
+      "matched_article_url": "https://regularbiscotti.substack.com/p/ai-agent-teams-vs-solo-agents",
+      "anchor_phrase": "our multi-agent fallacy benchmarks",
+      "posted_at": "2027-01-01T15:07:05.404911+00:00",
       "status": "awaiting_reply"
     }
   ],
