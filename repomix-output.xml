@@ -62655,161 +62655,6 @@ methodology elements adopted and the rationale for non-ported elements, see
 docs/CONTRIBUTORS.md in this repository.
 </file>
 
-<file path="publish/outbound_state.json">
-{
-  "commented_ids": [
-    "post:230262629"
-  ],
-  "author_cooldowns": {
-    "aiagentssimplified": "2026-12-31T14:54:06.102297+00:00"
-  },
-  "awaiting_replies": [
-    {
-      "unique_key": "post:230262629",
-      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
-      "author_handle": "aiagentssimplified",
-      "our_comment_id": "427195057",
-      "our_comment_text": "Splitting workloads across teams sounds productive until you measure actual completion rates. We hit this exact wall in our multi-agent fallacy data when task handoffs triggered context fragmentation and false verifications that dragged down sequential output by thirty percent.",
-      "matched_article_url": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
-      "anchor_phrase": "our multi-agent fallacy data",
-      "posted_at": "2026-12-31T14:54:06.102297+00:00",
-      "status": "awaiting_reply"
-    }
-  ],
-  "dry_run_log": [
-    {
-      "timestamp": "2026-12-31T14:40:39.312724+00:00",
-      "score": 95,
-      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
-      "author_handle": "aiagentssimplified",
-      "matched_article": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
-      "anchor_phrase": "our multi-agent fallacy analysis",
-      "draft_comment": "Adding more agents often introduces context fragmentation and governance vacuums that degrade performance on sequential tasks. Based on our multi-agent fallacy analysis, you will find that solo agents with robust retry logic frequently outperform complex teams by avoiding the overhead of inter-agent coordination. The real bottleneck is rarely the model's capability but the structural failure of the orchestration layer itself."
-    },
-    {
-      "timestamp": "2026-12-31T14:48:14.900194+00:00",
-      "score": 95,
-      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
-      "author_handle": "aiagentssimplified",
-      "matched_article": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
-      "anchor_phrase": "our multi-agent fallacy benchmarks",
-      "draft_comment": "Adding nodes blindly usually just amplifies context fragmentation rather than solving anything. We hit this exact wall in our multi-agent fallacy benchmarks when coordinating sequential coding tasks caused a sharp thirty percent drop in performance."
-    },
-    {
-      "timestamp": "2027-01-01T03:25:46.990109+00:00",
-      "score": 92,
-      "target_url": "https://ankitsaxena.substack.com/p/engineering-the-economics-of-ai-agents",
-      "author_handle": "ankitsaxena",
-      "matched_article": "https://regularbiscotti.substack.com/p/hidden-tax-exhaustive-agent-evaluation",
-      "anchor_phrase": "our exhaustive evaluation benchmarks",
-      "draft_comment": "Quantifying model and infrastructure overhead is the missing half of agent economics. When we ran our exhaustive evaluation benchmarks, we found that hiding token waste behind aggregate task completion masked severe compute bleed in trial-and-error loops."
-    }
-  ],
-  "cached_articles": [
-    {
-      "title": "Why Autonomous Science Agents Fail at L6 Proofs (And How Human-Agent Loops Beat the Oracle)",
-      "url": "https://regularbiscotti.substack.com/p/why-autonomous-science-agents-fail-l6-proofs",
-      "summary": "Analyze why autonomous science agents fail on L6 deductive proofs and complex research tasks, and discover how verification stacks and human-agent loops achieve higher reliability."
-    },
-    {
-      "title": "The Multi-Agent Fallacy: Why Splitting Your Coding Tasks Makes Systems 30% Worse",
-      "url": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
-      "summary": "Discover why multi-agent coding systems perform 30% worse on sequential tasks, and learn how context fragmentation, false verification, and governance vacuums break automated software development."
-    },
-    {
-      "title": "Race Conditions in LLM Agents: Why 9 Out of 12 Frameworks Fail Human-in-the-Loop Approvals",
-      "url": "https://regularbiscotti.substack.com/p/race-conditions-in-llm-agents-framework-failures",
-      "summary": "An empirical study of 12 production LLM agent frameworks reveals severe vulnerabilities in human-in-the-loop tool approvals during network dropouts. Here is how duplicate execution happens and how a 140-line shared execution record fixes it."
-    },
-    {
-      "title": "Why Multi-Agent RL Fails Before Step One (And How DisQ Catches It Without Running the Sim)",
-      "url": "https://regularbiscotti.substack.com/p/why-multi-agent-rl-fails-disq",
-      "summary": "Discover how DisQ catches multi-agent reinforcement learning failures at initial state s0 without running simulation rollouts, saving compute and boosting search-based testing efficiency."
-    },
-    {
-      "title": "Beyond Global Suspension: SCOPE-DT for Resilient Agentic Digital Twins",
-      "url": "https://regularbiscotti.substack.com/p/beyond-global-suspension-scope-dt-resilient-agentic-digital-twins",
-      "summary": "Discover SCOPE-DT, a framework for agentic digital twins that replaces costly global system suspensions with granular, dependency-aware containment to maintain operational continuity."
-    },
-    {
-      "title": "Why Your Web Agent Verifiers Are Failing at Scale",
-      "url": "https://regularbiscotti.substack.com/p/why-your-web-agent-verifiers-are-failing-at-scale",
-      "summary": "AgentProofBench reveals an 87.9 percentage point reliability gap in AI web agents caused by static verifiers. Learn how to build state-aware validation gates."
-    },
-    {
-      "title": "Why ERC-8004 Registry Data is Failing Agent-to-Agent Systems",
-      "url": "https://regularbiscotti.substack.com/p/erc-8004-registry-agent-reliability-audit",
-      "summary": "With 98.77% of ERC-8004 agents showing signs of abuse or failure, on-chain registration is a broken promise. Learn why off-chain auditing is the only way to build reliable agent-to-agent systems."
-    },
-    {
-      "title": "The Fatal Flaw in Automated Data Science: Why AI Agents Get Results for the Wrong Reasons",
-      "url": "https://regularbiscotti.substack.com/p/fatal-flaw-automated-data-science-statvalidagent",
-      "summary": "Standard AI agents often output unsupported statistical results. We analyze the StatValidBench research and the StatValidAgent architecture, which achieves a 95.1% support rate by enforcing an explicit verification pipeline for data analysis."
-    },
-    {
-      "title": "The Keyboard-Bound Trap: Solving Desktop AI Agent Latency",
-      "url": "https://regularbiscotti.substack.com/p/keyboard-bound-trap-desktop-ai-agent-latency",
-      "summary": "Stop stale click errors in desktop automation. Learn how local heuristic gates and frame-delta analysis replace slow cloud-based snapshot workflows."
-    },
-    {
-      "title": "Beyond Trial and Error: Building Workload-Specialized Query Engines with ACES",
-      "url": "https://regularbiscotti.substack.com/p/building-workload-specialized-query-engines-with-aces",
-      "summary": "Discover how ACES (Agent-driven Custom Engine Specialization) replaces brittle AI trial-and-error optimization loops with formal RelAM and ASL contracts to build safe, high-performance workload-specialized query engines."
-    },
-    {
-      "title": "Why Your Alert Response Pipeline Isn't Scaling: The WaOps Approach",
-      "url": "https://regularbiscotti.substack.com/p/why-your-alert-response-pipeline-isnt-scaling",
-      "summary": "WhatsApp's WaOps system reduces alert resolution time by 32% by decoupling operational knowledge from agent harnesses. See the architectural breakdown and performance benchmarks."
-    },
-    {
-      "title": "Breaking the Five-Figure Barrier for Viral Quality Explainer Content",
-      "url": "https://regularbiscotti.substack.com/p/breaking-the-five-figure-barrier-viral-quality-explainer-content",
-      "summary": "Learn how to automate professional-grade technical explainer videos using deterministic Three.js rendering, bypassing expensive AI video generation and manual animation suites."
-    },
-    {
-      "title": "The 6.58x Throughput Mirage: Why Your Local MoE Serving is Thrashing",
-      "url": "https://regularbiscotti.substack.com/p/local-moe-serving-throughput-thrashing",
-      "summary": "BigRabbit optimizes local MoE inference by using dynamic VMM-based memory pools, delivering 1.75x the throughput of Strata by eliminating cache thrashing."
-    },
-    {
-      "title": "The Hidden Tax of Exhaustive Agent Evaluation: Optimizing Model Selection",
-      "url": "https://regularbiscotti.substack.com/p/hidden-tax-exhaustive-agent-evaluation",
-      "summary": "Stop wasting compute on exhaustive agent evaluations. Discover how the Cost-Coupled Gittins algorithm can cut evaluation costs by 84% while maintaining high precision."
-    },
-    {
-      "title": "Agent Control as Code: Eliminating Normative Fragmentation in AI Agents",
-      "url": "https://regularbiscotti.substack.com/p/agent-control-as-code-normative-fragmentation",
-      "summary": "Stop relying on system prompts for governance. Learn how Agent Control as Code (ACaC) uses formal contracts to eliminate authority drift and achieve 100% resolution accuracy."
-    },
-    {
-      "title": "Do AI Agent Teams Earn Their Keep? The Cost of Multi-Agent Systems",
-      "url": "https://regularbiscotti.substack.com/p/ai-agent-teams-vs-solo-agents",
-      "summary": "Are multi-agent systems worth the investment? Production engineering data reveals that solo agents with retries outperform complex multi-agent teams at a fraction of the cost."
-    },
-    {
-      "title": "Cancellation Is Not Reclamation: Cleanup Ownership and Resource Accounting in Software-Agent Evaluation",
-      "url": "https://regularbiscotti.substack.com/p/cancellation-is-not-reclamation-cleanup-ownership-and-resource-accounting-in-software-agent-evaluation",
-      "summary": "Examine how asynchronous cancellations in software-agent evaluation frameworks orphan containers, inflate cloud infrastructure bills, and distort resource accounting ledgers."
-    },
-    {
-      "title": "Why Historical Agent Evidence Fails in Production",
-      "url": "https://regularbiscotti.substack.com/p/why-historical-agent-evidence-fails-in-production",
-      "summary": "Discover why historical agent execution traces fail in production due to context drift, and learn how warrant-preserving evidence transport (WPET) fixes it."
-    },
-    {
-      "title": "CoEvoke Explained: How Controlled Perturbations Fix Multi-Agent AI Training",
-      "url": "https://regularbiscotti.substack.com/p/coevoke-explained-controlled-perturbations-multi-agent-ai-training",
-      "summary": "Discover how CoEvoke uses controlled runtime perturbations and restricted reference guidance to collect multi-agent trajectories and train high-performing control roles."
-    },
-    {
-      "title": "Specializing LLM Agents for Natural Language GUI Test Execution",
-      "url": "https://regularbiscotti.substack.com/p/specializing-llm-agents-natural-language-gui-test-execution",
-      "summary": "Discover how a five-agent decomposition strategy and verified navigation mechanisms fix silent evaluation failures in LLM-driven GUI testing across local open-weights models."
-    }
-  ]
-}
-</file>
-
 <file path="skills/viral_hooks/hooks_250.md">
 # 250 Viral Hook Templates Prompt Library (Accounts Under 10K Followers)
 
@@ -75850,6 +75695,170 @@ python main.py --mode github --repo owner/name --skip-media --dry-run
 - **Repo snapshot:** `repomix-output.xml` — refreshed automatically via `.git/hooks/pre-commit` when `npx` is available
 </file>
 
+<file path="publish/outbound_state.json">
+{
+  "commented_ids": [
+    "post:230262629"
+  ],
+  "author_cooldowns": {
+    "aiagentssimplified": "2026-12-31T14:54:06.102297+00:00"
+  },
+  "awaiting_replies": [
+    {
+      "unique_key": "post:230262629",
+      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
+      "author_handle": "aiagentssimplified",
+      "our_comment_id": "427195057",
+      "our_comment_text": "Splitting workloads across teams sounds productive until you measure actual completion rates. We hit this exact wall in our multi-agent fallacy data when task handoffs triggered context fragmentation and false verifications that dragged down sequential output by thirty percent.",
+      "matched_article_url": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
+      "anchor_phrase": "our multi-agent fallacy data",
+      "posted_at": "2026-12-31T14:54:06.102297+00:00",
+      "status": "awaiting_reply"
+    }
+  ],
+  "dry_run_log": [
+    {
+      "timestamp": "2026-12-31T14:40:39.312724+00:00",
+      "score": 95,
+      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
+      "author_handle": "aiagentssimplified",
+      "matched_article": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
+      "anchor_phrase": "our multi-agent fallacy analysis",
+      "draft_comment": "Adding more agents often introduces context fragmentation and governance vacuums that degrade performance on sequential tasks. Based on our multi-agent fallacy analysis, you will find that solo agents with robust retry logic frequently outperform complex teams by avoiding the overhead of inter-agent coordination. The real bottleneck is rarely the model's capability but the structural failure of the orchestration layer itself."
+    },
+    {
+      "timestamp": "2026-12-31T14:48:14.900194+00:00",
+      "score": 95,
+      "target_url": "https://aiagentssimplified.substack.com/p/why-adding-more-agents-can-make-your",
+      "author_handle": "aiagentssimplified",
+      "matched_article": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
+      "anchor_phrase": "our multi-agent fallacy benchmarks",
+      "draft_comment": "Adding nodes blindly usually just amplifies context fragmentation rather than solving anything. We hit this exact wall in our multi-agent fallacy benchmarks when coordinating sequential coding tasks caused a sharp thirty percent drop in performance."
+    },
+    {
+      "timestamp": "2027-01-01T03:25:46.990109+00:00",
+      "score": 92,
+      "target_url": "https://ankitsaxena.substack.com/p/engineering-the-economics-of-ai-agents",
+      "author_handle": "ankitsaxena",
+      "matched_article": "https://regularbiscotti.substack.com/p/hidden-tax-exhaustive-agent-evaluation",
+      "anchor_phrase": "our exhaustive evaluation benchmarks",
+      "draft_comment": "Quantifying model and infrastructure overhead is the missing half of agent economics. When we ran our exhaustive evaluation benchmarks, we found that hiding token waste behind aggregate task completion masked severe compute bleed in trial-and-error loops."
+    },
+    {
+      "timestamp": "2027-01-01T15:03:26.098758+00:00",
+      "score": 95,
+      "target_url": "https://postsyntax.substack.com/p/most-ai-applications-dont-need-an",
+      "author_handle": "rafayai",
+      "matched_article": "https://regularbiscotti.substack.com/p/ai-agent-teams-vs-solo-agents",
+      "anchor_phrase": "our multi-agent cost benchmarks",
+      "draft_comment": "Spot on about skipping complex orchestrators for basic routing tasks. We hit this exact wall in our multi-agent cost benchmarks when solo agents with simple retries easily outperformed sprawling teams at a fraction of the compute overhead."
+    }
+  ],
+  "cached_articles": [
+    {
+      "title": "Why Autonomous Science Agents Fail at L6 Proofs (And How Human-Agent Loops Beat the Oracle)",
+      "url": "https://regularbiscotti.substack.com/p/why-autonomous-science-agents-fail-l6-proofs",
+      "summary": "Analyze why autonomous science agents fail on L6 deductive proofs and complex research tasks, and discover how verification stacks and human-agent loops achieve higher reliability."
+    },
+    {
+      "title": "The Multi-Agent Fallacy: Why Splitting Your Coding Tasks Makes Systems 30% Worse",
+      "url": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
+      "summary": "Discover why multi-agent coding systems perform 30% worse on sequential tasks, and learn how context fragmentation, false verification, and governance vacuums break automated software development."
+    },
+    {
+      "title": "Race Conditions in LLM Agents: Why 9 Out of 12 Frameworks Fail Human-in-the-Loop Approvals",
+      "url": "https://regularbiscotti.substack.com/p/race-conditions-in-llm-agents-framework-failures",
+      "summary": "An empirical study of 12 production LLM agent frameworks reveals severe vulnerabilities in human-in-the-loop tool approvals during network dropouts. Here is how duplicate execution happens and how a 140-line shared execution record fixes it."
+    },
+    {
+      "title": "Why Multi-Agent RL Fails Before Step One (And How DisQ Catches It Without Running the Sim)",
+      "url": "https://regularbiscotti.substack.com/p/why-multi-agent-rl-fails-disq",
+      "summary": "Discover how DisQ catches multi-agent reinforcement learning failures at initial state s0 without running simulation rollouts, saving compute and boosting search-based testing efficiency."
+    },
+    {
+      "title": "Beyond Global Suspension: SCOPE-DT for Resilient Agentic Digital Twins",
+      "url": "https://regularbiscotti.substack.com/p/beyond-global-suspension-scope-dt-resilient-agentic-digital-twins",
+      "summary": "Discover SCOPE-DT, a framework for agentic digital twins that replaces costly global system suspensions with granular, dependency-aware containment to maintain operational continuity."
+    },
+    {
+      "title": "Why Your Web Agent Verifiers Are Failing at Scale",
+      "url": "https://regularbiscotti.substack.com/p/why-your-web-agent-verifiers-are-failing-at-scale",
+      "summary": "AgentProofBench reveals an 87.9 percentage point reliability gap in AI web agents caused by static verifiers. Learn how to build state-aware validation gates."
+    },
+    {
+      "title": "Why ERC-8004 Registry Data is Failing Agent-to-Agent Systems",
+      "url": "https://regularbiscotti.substack.com/p/erc-8004-registry-agent-reliability-audit",
+      "summary": "With 98.77% of ERC-8004 agents showing signs of abuse or failure, on-chain registration is a broken promise. Learn why off-chain auditing is the only way to build reliable agent-to-agent systems."
+    },
+    {
+      "title": "The Fatal Flaw in Automated Data Science: Why AI Agents Get Results for the Wrong Reasons",
+      "url": "https://regularbiscotti.substack.com/p/fatal-flaw-automated-data-science-statvalidagent",
+      "summary": "Standard AI agents often output unsupported statistical results. We analyze the StatValidBench research and the StatValidAgent architecture, which achieves a 95.1% support rate by enforcing an explicit verification pipeline for data analysis."
+    },
+    {
+      "title": "The Keyboard-Bound Trap: Solving Desktop AI Agent Latency",
+      "url": "https://regularbiscotti.substack.com/p/keyboard-bound-trap-desktop-ai-agent-latency",
+      "summary": "Stop stale click errors in desktop automation. Learn how local heuristic gates and frame-delta analysis replace slow cloud-based snapshot workflows."
+    },
+    {
+      "title": "Beyond Trial and Error: Building Workload-Specialized Query Engines with ACES",
+      "url": "https://regularbiscotti.substack.com/p/building-workload-specialized-query-engines-with-aces",
+      "summary": "Discover how ACES (Agent-driven Custom Engine Specialization) replaces brittle AI trial-and-error optimization loops with formal RelAM and ASL contracts to build safe, high-performance workload-specialized query engines."
+    },
+    {
+      "title": "Why Your Alert Response Pipeline Isn't Scaling: The WaOps Approach",
+      "url": "https://regularbiscotti.substack.com/p/why-your-alert-response-pipeline-isnt-scaling",
+      "summary": "WhatsApp's WaOps system reduces alert resolution time by 32% by decoupling operational knowledge from agent harnesses. See the architectural breakdown and performance benchmarks."
+    },
+    {
+      "title": "Breaking the Five-Figure Barrier for Viral Quality Explainer Content",
+      "url": "https://regularbiscotti.substack.com/p/breaking-the-five-figure-barrier-viral-quality-explainer-content",
+      "summary": "Learn how to automate professional-grade technical explainer videos using deterministic Three.js rendering, bypassing expensive AI video generation and manual animation suites."
+    },
+    {
+      "title": "The 6.58x Throughput Mirage: Why Your Local MoE Serving is Thrashing",
+      "url": "https://regularbiscotti.substack.com/p/local-moe-serving-throughput-thrashing",
+      "summary": "BigRabbit optimizes local MoE inference by using dynamic VMM-based memory pools, delivering 1.75x the throughput of Strata by eliminating cache thrashing."
+    },
+    {
+      "title": "The Hidden Tax of Exhaustive Agent Evaluation: Optimizing Model Selection",
+      "url": "https://regularbiscotti.substack.com/p/hidden-tax-exhaustive-agent-evaluation",
+      "summary": "Stop wasting compute on exhaustive agent evaluations. Discover how the Cost-Coupled Gittins algorithm can cut evaluation costs by 84% while maintaining high precision."
+    },
+    {
+      "title": "Agent Control as Code: Eliminating Normative Fragmentation in AI Agents",
+      "url": "https://regularbiscotti.substack.com/p/agent-control-as-code-normative-fragmentation",
+      "summary": "Stop relying on system prompts for governance. Learn how Agent Control as Code (ACaC) uses formal contracts to eliminate authority drift and achieve 100% resolution accuracy."
+    },
+    {
+      "title": "Do AI Agent Teams Earn Their Keep? The Cost of Multi-Agent Systems",
+      "url": "https://regularbiscotti.substack.com/p/ai-agent-teams-vs-solo-agents",
+      "summary": "Are multi-agent systems worth the investment? Production engineering data reveals that solo agents with retries outperform complex multi-agent teams at a fraction of the cost."
+    },
+    {
+      "title": "Cancellation Is Not Reclamation: Cleanup Ownership and Resource Accounting in Software-Agent Evaluation",
+      "url": "https://regularbiscotti.substack.com/p/cancellation-is-not-reclamation-cleanup-ownership-and-resource-accounting-in-software-agent-evaluation",
+      "summary": "Examine how asynchronous cancellations in software-agent evaluation frameworks orphan containers, inflate cloud infrastructure bills, and distort resource accounting ledgers."
+    },
+    {
+      "title": "Why Historical Agent Evidence Fails in Production",
+      "url": "https://regularbiscotti.substack.com/p/why-historical-agent-evidence-fails-in-production",
+      "summary": "Discover why historical agent execution traces fail in production due to context drift, and learn how warrant-preserving evidence transport (WPET) fixes it."
+    },
+    {
+      "title": "CoEvoke Explained: How Controlled Perturbations Fix Multi-Agent AI Training",
+      "url": "https://regularbiscotti.substack.com/p/coevoke-explained-controlled-perturbations-multi-agent-ai-training",
+      "summary": "Discover how CoEvoke uses controlled runtime perturbations and restricted reference guidance to collect multi-agent trajectories and train high-performing control roles."
+    },
+    {
+      "title": "Specializing LLM Agents for Natural Language GUI Test Execution",
+      "url": "https://regularbiscotti.substack.com/p/specializing-llm-agents-natural-language-gui-test-execution",
+      "summary": "Discover how a five-agent decomposition strategy and verified navigation mechanisms fix silent evaluation failures in LLM-driven GUI testing across local open-weights models."
+    }
+  ]
+}
+</file>
+
 <file path="podcast_generator.py">
 import asyncio
 import json
@@ -76515,53 +76524,6 @@ if __name__ == "__main__":
     print("Both smoke_chart.png and smoke_arch.png generated cleanly!")
 </file>
 
-<file path=".github/workflows/substack_engage.yml">
-name: RegularBiscotti Outbound Engager
-
-on:
-  schedule:
-    # 6 runs/day aligned to active US EST hours (8:30 AM, 11:00 AM, 1:30 PM, 4:00 PM, 6:30 PM, 8:30 PM EST)
-    - cron: "30 13 * * *"
-    - cron: "0 16 * * *"
-    - cron: "30 18 * * *"
-    - cron: "0 21 * * *"
-    - cron: "30 23 * * *"
-    - cron: "30 1 * * *"
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  engage:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install lightweight engager dependencies
-        run: pip install curl_cffi feedparser google-genai python-dotenv
-
-      - name: Run Substack outbound engager
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          SUBSTACK_CONNECT_SID: ${{ secrets.SUBSTACK_CONNECT_SID }}
-          SUBSTACK_PUBLICATION_URL: ${{ secrets.SUBSTACK_PUBLICATION_URL }}
-          SUBSTACK_ENGAGER_DRY_RUN: "false"
-        run: python substack_engager.py
-
-      - name: Persist outbound_state.json
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add publish/outbound_state.json
-          git diff --staged --quiet || git commit -m "chore: update outbound engager state"
-          git push
-</file>
-
 <file path="github_ingestion.py">
 import base64
 import json
@@ -76959,6 +76921,55 @@ def apply_deterministic_humanizer(md_text: str) -> str:
   - Cite 2–3 verbatim technical excerpts, equations, or exact metrics from the authors inside `>` blockquotes rather than inventing synthetic Python snippets.
 </file>
 
+<file path=".github/workflows/substack_engage.yml">
+name: RegularBiscotti Outbound Engager
+
+on:
+  schedule:
+    # 6 runs/day aligned to active US EST hours (8:30 AM, 11:00 AM, 1:30 PM, 4:00 PM, 6:30 PM, 8:30 PM EST)
+    - cron: "30 13 * * *"
+    - cron: "0 16 * * *"
+    - cron: "30 18 * * *"
+    - cron: "0 21 * * *"
+    - cron: "30 23 * * *"
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  engage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install engager & Playwright Chromium dependencies
+        run: |
+          pip install playwright feedparser google-genai python-dotenv
+          playwright install chromium --with-deps
+
+      - name: Run Substack outbound engager
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUBSTACK_CONNECT_SID: ${{ secrets.SUBSTACK_CONNECT_SID }}
+          SUBSTACK_PUBLICATION_URL: ${{ secrets.SUBSTACK_PUBLICATION_URL }}
+          SUBSTACK_ENGAGER_DRY_RUN: "false"
+        run: python substack_engager.py
+
+      - name: Persist outbound_state.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add publish/outbound_state.json
+          git diff --staged --quiet || git commit -m "chore: update outbound engager state"
+          git push
+</file>
+
 <file path="requirements.txt">
 arxiv
 pandas
@@ -76981,6 +76992,7 @@ transformers
 repomix
 feedparser
 google-genai
+playwright
 </file>
 
 <file path="video_explainer.py">
@@ -78209,442 +78221,6 @@ class ArticleRubricScore(BaseModel):
     critique: str = Field(description="1-sentence specific improvement note or 'Ready to publish'")
 </file>
 
-<file path="substack_engager.py">
-"""
-Outbound Substack Niche Engager for RegularBiscotti (PublishAgency):
-- Auto-indexes https://substack.com and frequency-weights niche keywords.
-- Discovers Substack Notes & Posts published <= 24 hours ago matching top weighted keywords.
-- Enforces MAX_COMMENTS_PER_RUN=1, permanent post/note deduplication, and a 2-day (48h) author cooldown.
-- Scores >= 90% topical match via free Gemini and weaves a <= 5-word anchor phrase (zero raw URLs).
-"""
-
-import json
-import os
-import re
-import time
-from collections import Counter
-from datetime import datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
-from pathlib import Path
-
-from urllib.parse import quote
-import feedparser
-from curl_cffi import requests
-from dotenv import load_dotenv
-
-from google import genai
-from google.genai import types
-
-load_dotenv()
-
-PUBLICATION_URL = os.getenv("SUBSTACK_PUBLICATION_URL", "").strip().rstrip("/")
-FEED_URL = f"{PUBLICATION_URL}/feed"
-CONNECT_SID = os.getenv("SUBSTACK_CONNECT_SID", "").strip()
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-
-DRY_RUN = os.getenv("SUBSTACK_ENGAGER_DRY_RUN", "true").strip().lower() != "false"
-MAX_COMMENTS_PER_RUN = 1
-AUTHOR_COOLDOWN_HOURS = 96
-MAX_ITEM_AGE_HOURS = 48
-MIN_MATCH_SCORE = 90
-
-OUTBOUND_STATE_PATH = Path("publish") / "outbound_state.json"
-
-STOPWORDS = {
-    "about", "after", "again", "against", "all", "also", "among", "and", "another",
-    "any", "are", "because", "been", "before", "being", "between", "both", "but",
-    "can", "could", "does", "doing", "down", "during", "each", "even", "every",
-    "for", "from", "further", "have", "having", "here", "how", "into", "its",
-    "just", "like", "more", "most", "not", "now", "only", "other", "our", "out",
-    "over", "own", "same", "should", "some", "such", "than", "that", "the", "their",
-    "them", "then", "there", "these", "they", "this", "those", "through", "under",
-    "until", "very", "was", "were", "what", "when", "where", "which", "while",
-    "who", "why", "will", "with", "would", "your", "using", "used", "use", "new",
-    "paper", "system", "systems", "model", "models", "data", "code", "based",
-}
-
-
-def _load_state() -> dict:
-    default = {
-        "commented_ids": [],
-        "author_cooldowns": {},
-        "awaiting_replies": [],
-        "dry_run_log": [],
-    }
-    if not OUTBOUND_STATE_PATH.exists():
-        return default
-    try:
-        data = json.loads(OUTBOUND_STATE_PATH.read_text(encoding="utf-8"))
-        for k, v in default.items():
-            data.setdefault(k, v)
-        return data
-    except Exception:
-        return default
-
-
-def _save_state(state: dict) -> None:
-    OUTBOUND_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    state["dry_run_log"] = state["dry_run_log"][-60:]
-    OUTBOUND_STATE_PATH.write_text(
-        json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
-
-
-def _parse_dt(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
-    except Exception:
-        try:
-            return parsedate_to_datetime(value).astimezone(timezone.utc)
-        except Exception:
-            return None
-
-def _build_session() -> requests.Session:
-    session = requests.Session(impersonate="chrome")
-    sid = os.getenv("SUBSTACK_CONNECT_SID", CONNECT_SID).strip()
-    if sid:
-        session.cookies.set("connect.sid", sid, domain=".substack.com")
-    session.headers.update({
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-    })
-    return session
-
-def sync_articles_and_weights(session: requests.Session, state: dict) -> tuple[list[dict], list[tuple[str, int]]]:
-    """Fetches RegularBiscotti posts via JSON archive API (Cloudflare-safe) with state cache fallback."""
-    articles = []
-    api_url = f"{PUBLICATION_URL}/api/v1/archive?sort=new&limit=20"
-
-    try:
-        resp = session.get(api_url, timeout=20)
-        if resp.status_code == 200:
-            raw_data = resp.json()
-            posts = raw_data.get("posts", []) if isinstance(raw_data, dict) else raw_data
-            for item in posts:
-                title = re.sub(r"\s+", " ", str(item.get("title") or "")).strip()
-                url = str(item.get("canonical_url") or "").strip()
-                raw_desc = str(item.get("description") or item.get("subtitle") or item.get("truncated_body_text") or "")
-                summary = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_desc)).strip()[:600]
-                if title and url:
-                    articles.append({"title": title, "url": url, "summary": summary})
-        else:
-            print(f"⚠️ Archive API HTTP {resp.status_code}", flush=True)
-    except Exception as err:
-        print(f"⚠️ Archive API error: {err}", flush=True)
-
-    if articles:
-        state["cached_articles"] = articles[:20]
-    else:
-        articles = state.get("cached_articles", [])
-        if articles:
-            print(f"♻️ Loaded {len(articles)} articles from outbound_state.json cache.", flush=True)
-
-    word_counts: Counter = Counter()
-    for a in articles:
-        title_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", a["title"].lower()) if w not in STOPWORDS]
-        summary_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", a["summary"].lower()) if w not in STOPWORDS]
-        word_counts.update(title_tokens * 2)
-        word_counts.update(summary_tokens)
-
-    return articles, word_counts.most_common(12)
-
-def _is_author_on_cooldown(state: dict, author_handle: str, now: datetime) -> bool:
-    if not author_handle:
-        return True
-    last_dt = _parse_dt(state.get("author_cooldowns", {}).get(author_handle.lower()))
-    if not last_dt:
-        return False
-    return (now - last_dt) < timedelta(hours=AUTHOR_COOLDOWN_HOURS)
-
-def discover_recent_candidates(
-    session: requests.Session,
-    weighted_keywords: list[tuple[str, int]],
-    state: dict,
-) -> list[dict]:
-    """Finds Substack Notes & Posts published within 24 hours matching weighted keywords."""
-    now = datetime.now(timezone.utc)
-    cutoff = now - timedelta(hours=MAX_ITEM_AGE_HOURS)
-    seen_ids = set(state.get("commented_ids", []))
-    candidates: dict[str, dict] = {}
-
-    queries = [kw for kw, _ in weighted_keywords[:4]] or ["multi-agent", "agents", "llm", "inference"]
-
-    api_base = "https://substack.com" + "/api/v1"
-    for q in queries:
-        url = f"{api_base}/top/search?query={quote(q)}&type=all&limit=25"
-        try:
-            resp = session.get(url, timeout=15)
-            if resp.status_code != 200:
-                continue
-            payload = resp.json()
-        except Exception:
-            continue
-
-        results = payload.get("items") or payload.get("results") or []
-        for item in results:
-            item_type = item.get("type")
-            if item_type not in ("comment", "post"):
-                continue
-
-            is_note = item_type == "comment"
-            comment_obj = item.get("comment") or {}
-            post_obj = item.get("post") or {}
-            item_id = str((comment_obj.get("id") if is_note else post_obj.get("id")) or "")
-
-            if not item_id:
-                continue
-
-            unique_key = f"{'note' if is_note else 'post'}:{item_id}"
-            if unique_key in seen_ids or unique_key in candidates:
-                continue
-
-            raw_date = comment_obj.get("date") or post_obj.get("post_date") or item.get("created_at")
-            created_dt = _parse_dt(raw_date)
-            if not created_dt or created_dt < cutoff:
-                continue
-
-            author_obj = comment_obj.get("user") or (post_obj.get("publishedBylines") or [{}])[0] or {}
-            author_handle = str(author_obj.get("handle") or author_obj.get("slug") or author_obj.get("id") or "").strip()
-            author_name = str(author_obj.get("name") or author_handle).strip()
-
-            if not author_handle or "regularbiscotti" in author_handle.lower():
-                continue
-            if _is_author_on_cooldown(state, author_handle, now):
-                continue
-
-            text = (
-                comment_obj.get("body")
-                if is_note
-                else f"{post_obj.get('title', '')}\n{post_obj.get('subtitle', '')}\n{post_obj.get('truncated_body_text', '')}"
-            )
-            text = re.sub(r"\s+", " ", str(text or "")).strip()
-            if len(text) < 40:
-                continue
-
-            pub_obj = item.get("publication") or {}
-            pub_base = str(pub_obj.get("base_url") or "").rstrip("/")
-            if not pub_base and post_obj.get("canonical_url"):
-                m = re.match(r"^(https?://[^/]+)", str(post_obj["canonical_url"]))
-                pub_base = m.group(1) if m else "https://substack.com"
-
-            target_url = (
-                f"https://substack.com@{author_handle}/note/c-{item_id}"
-                if is_note
-                else str(post_obj.get("canonical_url") or "")
-            )
-
-            candidates[unique_key] = {
-                "unique_key": unique_key,
-                "kind": "note" if is_note else "post",
-                "item_id": item_id,
-                "pub_base_url": pub_base or "https://substack.com",
-                "author_handle": author_handle,
-                "author_name": author_name,
-                "target_url": target_url,
-                "created_at": created_dt.isoformat(),
-                "text": text[:1600],
-                "matched_query": q,
-            }
-
-        time.sleep(1.5)
-
-    return list(candidates.values())
-
-def evaluate_and_draft(client: genai.Client, candidate: dict, articles: list[dict]) -> dict | None:
-    """Scores candidate >= 90% against RegularBiscotti articles and drafts a <=5-word anchor reply."""
-    catalog_text = "\n".join(
-        f"- TITLE: {a['title']} | URL: {a['url']} | SUMMARY: {a['summary'][:220]}"
-        for a in articles[:20]
-    )
-
-    prompt = f"""You are Regular Biscotti, an engineer who benchmarks AI agents in production. Evaluate whether this Substack {candidate['kind']} is a >=90% topical match for one of your published breakdowns, and draft a concise peer reply.
-
-YOUR PUBLISHED ARTICLES:
-{catalog_text}
-
-TARGET SUBSTACK {candidate['kind'].upper()} (by {candidate['author_name']}):
-{candidate['text']}
-
-RULES:
-1. Score topical alignment from 0 to 100. Be strict: only score >= 90 if the target directly discusses the exact technical problem, architecture, or failure mode covered in one of your articles.
-2. Pick the single best `matched_article_url` and `matched_article_title`.
-3. Create `anchor_phrase`: strictly 3 to 5 lowercase words naming your article's specific angle (e.g., "our multi-agent fallacy benchmarks" or "our latency routing breakdown"). Never include URLs, domains, or clickbait.
-4. Write `comment_text` (strictly 2 to 3 short, conversational sentences, max 55 words total):
-   - Sentence 1: Validate or react directly to a specific detail or claim {candidate['author_name']} made—no generic topic restatements.
-   - Sentence 2–3: Share one concrete engineering failure mode or trade-off from your own testing, naturally weaving in `anchor_phrase` mid-sentence (e.g., "...we hit this exact wall in `anchor_phrase` when...").
-   - BANNED: "Based on...", "You will find...", "In conclusion...", "Great post!", formal essay tone, hashtags, emojis, or raw URLs.
-
-Return ONLY valid JSON:
-{{
-  "match_score": 0,
-  "matched_article_url": "",
-  "matched_article_title": "",
-  "anchor_phrase": "",
-  "comment_text": ""
-}}"""
-
-    for model_name in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
-        try:
-            resp = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0.3,
-                ),
-            )
-            data = json.loads(resp.text)
-            anchor_words = str(data.get("anchor_phrase", "")).strip().split()
-            if len(anchor_words) > 5:
-                data["anchor_phrase"] = " ".join(anchor_words[:5])
-            return data
-        except Exception as err:
-            print(f"   ⚠️ Gemini ({model_name}) error: {err}", flush=True)
-            time.sleep(3)
-    return None
-
-
-def post_outbound_reply(session: requests.Session, candidate: dict, draft: dict) -> str | None:
-    """Posts the comment onto a Substack Post (with inline <=5-word hyperlink) or Note."""
-    anchor = draft["anchor_phrase"].strip()
-    article_url = draft["matched_article_url"].strip()
-    body = draft["comment_text"].strip()
-
-    if candidate["kind"] == "post":
-        if anchor.lower() in body.lower():
-            idx = body.lower().index(anchor.lower())
-            before = body[:idx]
-            matched_span = body[idx:idx + len(anchor)]
-            after = body[idx + len(anchor):]
-            content_nodes = []
-            if before:
-                content_nodes.append({"type": "text", "text": before})
-            content_nodes.append({
-                "type": "text",
-                "text": matched_span,
-                "marks": [{"type": "link", "attrs": {"href": article_url}}],
-            })
-            if after:
-                content_nodes.append({"type": "text", "text": after})
-        else:
-            content_nodes = [{"type": "text", "text": body}]
-
-        payload = {
-            "body": body,
-            "body_json": {
-                "type": "doc",
-                "attrs": {"schemaVersion": "v1"},
-                "content": [{"type": "paragraph", "content": content_nodes}],
-            },
-            "ancestor_path": "",
-        }
-
-        pub_base = str(candidate.get("pub_base_url") or "https://substack.com").rstrip("/")
-        endpoint = f"{pub_base}/api/v1/post/{candidate['item_id']}/comment"
-
-    else:
-        api_base = "https://substack.com" + "/api/v1"
-        if anchor.lower() not in body.lower():
-            body = f"{body} (Covered this in {anchor}.)"
-        payload = {
-            "bodyJson": {
-                "type": "doc",
-                "attrs": {"schemaVersion": "v1"},
-                "content": [{"type": "paragraph", "content": [{"type": "text", "text": body}]}],
-            },
-            "parentCommentId": int(candidate["item_id"]),
-            "replyMinimumRole": "everyone",
-        }
-        endpoint = f"{api_base}/comment/feed"
-
-    resp = session.post(endpoint, json=payload, timeout=20)
-    if resp.status_code in (200, 201):
-        res_json = resp.json()
-        return str(res_json.get("id") or res_json.get("comment", {}).get("id") or "posted")
-    print(f"⚠️ Substack API returned {resp.status_code}: {resp.text[:200]}", flush=True)
-    return None
-
-
-def run_outbound_engager(dry_run: bool | None = None) -> int:
-    is_dry = DRY_RUN if dry_run is None else dry_run
-    api_key = os.getenv("GEMINI_API_KEY", GEMINI_API_KEY).strip()
-    if not api_key:
-        raise RuntimeError("Missing GEMINI_API_KEY")
-
-    state = _load_state()
-    session = _build_session()
-    articles, weighted_keywords = sync_articles_and_weights(session, state)
-    print(f"📚 Indexed {len(articles)} RegularBiscotti posts | Top keywords: {weighted_keywords[:6]}", flush=True)
-    if not articles:
-        print("⚠️ No articles found in RSS feed; aborting run.", flush=True)
-        return 0
-
-    candidates = discover_recent_candidates(session, weighted_keywords, state)
-    print(f"🔍 Found {len(candidates)} fresh (<24h), non-cooldown candidates.", flush=True)
-
-    client = genai.Client(api_key=api_key)
-    comments_posted = 0
-    now_iso = datetime.now(timezone.utc).isoformat()
-
-    for cand in candidates:
-        if comments_posted >= MAX_COMMENTS_PER_RUN:
-            break
-
-        draft = evaluate_and_draft(client, cand, articles)
-        time.sleep(8)
-        if not draft:
-            continue
-
-        score = int(draft.get("match_score", 0))
-        print(f"   • [{score}%] {cand['kind'].upper()} by @{cand['author_handle']} -> anchor='{draft.get('anchor_phrase')}'", flush=True)
-
-        if score < MIN_MATCH_SCORE:
-            continue
-
-        if is_dry:
-            state["dry_run_log"].append({
-                "timestamp": now_iso,
-                "score": score,
-                "target_url": cand["target_url"],
-                "author_handle": cand["author_handle"],
-                "matched_article": draft["matched_article_url"],
-                "anchor_phrase": draft["anchor_phrase"],
-                "draft_comment": draft["comment_text"],
-            })
-            print(f"🧪 [DRY RUN] Would comment on {cand['target_url']}: {draft['comment_text']}", flush=True)
-            comments_posted += 1
-            continue
-
-        posted_id = post_outbound_reply(session, cand, draft)
-        if posted_id:
-            state["commented_ids"].append(cand["unique_key"])
-            state["author_cooldowns"][cand["author_handle"].lower()] = now_iso
-            state["awaiting_replies"].append({
-                "unique_key": cand["unique_key"],
-                "target_url": cand["target_url"],
-                "author_handle": cand["author_handle"],
-                "our_comment_id": posted_id,
-                "our_comment_text": draft["comment_text"],
-                "matched_article_url": draft["matched_article_url"],
-                "anchor_phrase": draft["anchor_phrase"],
-                "posted_at": now_iso,
-                "status": "awaiting_reply",
-            })
-            comments_posted += 1
-            print(f"✅ Posted live comment ({posted_id}) on {cand['target_url']}", flush=True)
-
-    _save_state(state)
-    print(f"🏁 Outbound run finished. Posted/simulated: {comments_posted}/{MAX_COMMENTS_PER_RUN}", flush=True)
-    return comments_posted
-
-
-if __name__ == "__main__":
-    run_outbound_engager()
-</file>
-
 <file path="main.py">
 import time
 import json
@@ -78875,6 +78451,530 @@ if __name__ == "__main__":
         dry_run=args.dry_run,
         free_tier=args.reels,
     )
+</file>
+
+<file path="substack_engager.py">
+"""
+Outbound Substack Niche Engager for RegularBiscotti (PublishAgency):
+- Auto-indexes https://substack.com and frequency-weights niche keywords.
+- Discovers Substack Notes & Posts published <= 24 hours ago matching top weighted keywords.
+- Enforces MAX_COMMENTS_PER_RUN=1, permanent post/note deduplication, and a 2-day (48h) author cooldown.
+- Scores >= 90% topical match via free Gemini and weaves a <= 5-word anchor phrase (zero raw URLs).
+"""
+
+import json
+import os
+import re
+import time
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+from urllib.parse import quote, urlparse
+from dotenv import load_dotenv
+from playwright.sync_api import sync_playwright
+
+from google import genai
+from google.genai import types
+
+load_dotenv()
+
+PUBLICATION_URL = os.getenv("SUBSTACK_PUBLICATION_URL", "").strip().rstrip("/")
+FEED_URL = f"{PUBLICATION_URL}/feed"
+CONNECT_SID = os.getenv("SUBSTACK_CONNECT_SID", "").strip()
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+
+DRY_RUN = os.getenv("SUBSTACK_ENGAGER_DRY_RUN", "true").strip().lower() != "false"
+MAX_COMMENTS_PER_RUN = 1
+AUTHOR_COOLDOWN_HOURS = 96
+MAX_ITEM_AGE_HOURS = 48
+MIN_MATCH_SCORE = 90
+
+OUTBOUND_STATE_PATH = Path("publish") / "outbound_state.json"
+
+STOPWORDS = {
+    "about", "after", "again", "against", "all", "also", "among", "and", "another",
+    "any", "are", "because", "been", "before", "being", "between", "both", "but",
+    "can", "could", "does", "doing", "down", "during", "each", "even", "every",
+    "for", "from", "further", "have", "having", "here", "how", "into", "its",
+    "just", "like", "more", "most", "not", "now", "only", "other", "our", "out",
+    "over", "own", "same", "should", "some", "such", "than", "that", "the", "their",
+    "them", "then", "there", "these", "they", "this", "those", "through", "under",
+    "until", "very", "was", "were", "what", "when", "where", "which", "while",
+    "who", "why", "will", "with", "would", "your", "using", "used", "use", "new",
+    "paper", "system", "systems", "model", "models", "data", "code", "based",
+}
+
+
+def _load_state() -> dict:
+    default = {
+        "commented_ids": [],
+        "author_cooldowns": {},
+        "awaiting_replies": [],
+        "dry_run_log": [],
+    }
+    if not OUTBOUND_STATE_PATH.exists():
+        return default
+    try:
+        data = json.loads(OUTBOUND_STATE_PATH.read_text(encoding="utf-8"))
+        for k, v in default.items():
+            data.setdefault(k, v)
+        return data
+    except Exception:
+        return default
+
+
+def _save_state(state: dict) -> None:
+    OUTBOUND_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    state["dry_run_log"] = state["dry_run_log"][-60:]
+    OUTBOUND_STATE_PATH.write_text(
+        json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+
+
+def _parse_dt(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except Exception:
+        try:
+            return parsedate_to_datetime(value).astimezone(timezone.utc)
+        except Exception:
+            return None
+
+class _BrowserResponse:
+    def __init__(self, status_code: int, text: str):
+        self.status_code = status_code
+        self.text = text
+
+    def json(self):
+        return json.loads(self.text)
+
+
+class BrowserSession:
+    """Executes Substack API GET/POST calls inside real Chromium with connect.sid auth."""
+
+    def __init__(self, connect_sid: str):
+        self._pw = sync_playwright().start()
+        self._browser = self._pw.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"],
+        )
+        self._context = self._browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            viewport={"width": 1280, "height": 800},
+        )
+        if connect_sid:
+            self._context.add_cookies([
+                {
+                    "name": "connect.sid",
+                    "value": connect_sid,
+                    "domain": ".substack.com",
+                    "path": "/",
+                    "httpOnly": True,
+                    "secure": True,
+                    "sameSite": "Lax",
+                }
+            ])
+        self._page = self._context.new_page()
+        self._current_origin = ""
+
+    def _ensure_origin(self, url: str) -> None:
+        parsed = urlparse(url)
+        origin = f"{parsed.scheme}://{parsed.netloc}"
+        if origin != self._current_origin:
+            self._page.goto(origin, wait_until="domcontentloaded", timeout=25000)
+            self._page.wait_for_timeout(1500)
+            self._current_origin = origin
+
+    def get(self, url: str, timeout: int = 20) -> _BrowserResponse:
+        self._ensure_origin(url)
+        res = self._page.evaluate(
+            """async (targetUrl) => {
+                const r = await fetch(targetUrl, {
+                    method: 'GET',
+                    credentials: 'include',
+                    headers: { 'Accept': 'application/json' }
+                });
+                return { status: r.status, text: await r.text() };
+            }""",
+            url,
+        )
+        return _BrowserResponse(res["status"], res["text"])
+
+    def post(self, url: str, json: dict | None = None, timeout: int = 20) -> _BrowserResponse:
+        self._ensure_origin(url)
+        res = self._page.evaluate(
+            """async ({ targetUrl, bodyObj }) => {
+                const r = await fetch(targetUrl, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(bodyObj || {})
+                });
+                return { status: r.status, text: await r.text() };
+            }""",
+            {"targetUrl": url, "bodyObj": json},
+        )
+        return _BrowserResponse(res["status"], res["text"])
+
+    def close(self) -> None:
+        try:
+            self._browser.close()
+        except Exception:
+            pass
+        try:
+            self._pw.stop()
+        except Exception:
+            pass
+
+
+def _build_session() -> BrowserSession:
+    sid = os.getenv("SUBSTACK_CONNECT_SID", CONNECT_SID).strip()
+    return BrowserSession(sid)
+
+def sync_articles_and_weights(session: BrowserSession, state: dict) -> tuple[list[dict], list[tuple[str, int]]]:
+    """Fetches RegularBiscotti posts via JSON archive API (Cloudflare-safe) with state cache fallback."""
+    articles = []
+    api_url = f"{PUBLICATION_URL}/api/v1/archive?sort=new&limit=20"
+
+    try:
+        resp = session.get(api_url, timeout=20)
+        if resp.status_code == 200:
+            raw_data = resp.json()
+            posts = raw_data.get("posts", []) if isinstance(raw_data, dict) else raw_data
+            for item in posts:
+                title = re.sub(r"\s+", " ", str(item.get("title") or "")).strip()
+                url = str(item.get("canonical_url") or "").strip()
+                raw_desc = str(item.get("description") or item.get("subtitle") or item.get("truncated_body_text") or "")
+                summary = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_desc)).strip()[:600]
+                if title and url:
+                    articles.append({"title": title, "url": url, "summary": summary})
+        else:
+            print(f"⚠️ Archive API HTTP {resp.status_code}", flush=True)
+    except Exception as err:
+        print(f"⚠️ Archive API error: {err}", flush=True)
+
+    if articles:
+        state["cached_articles"] = articles[:20]
+    else:
+        articles = state.get("cached_articles", [])
+        if articles:
+            print(f"♻️ Loaded {len(articles)} articles from outbound_state.json cache.", flush=True)
+
+    word_counts: Counter = Counter()
+    for a in articles:
+        title_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", a["title"].lower()) if w not in STOPWORDS]
+        summary_tokens = [w for w in re.findall(r"[a-z][a-z0-9\-]{2,}", a["summary"].lower()) if w not in STOPWORDS]
+        word_counts.update(title_tokens * 2)
+        word_counts.update(summary_tokens)
+
+    return articles, word_counts.most_common(12)
+
+def _is_author_on_cooldown(state: dict, author_handle: str, now: datetime) -> bool:
+    if not author_handle:
+        return True
+    last_dt = _parse_dt(state.get("author_cooldowns", {}).get(author_handle.lower()))
+    if not last_dt:
+        return False
+    return (now - last_dt) < timedelta(hours=AUTHOR_COOLDOWN_HOURS)
+
+def discover_recent_candidates(
+    session: BrowserSession,
+    weighted_keywords: list[tuple[str, int]],
+    state: dict,
+) -> list[dict]:
+    """Finds Substack Notes & Posts published within 24 hours matching weighted keywords."""
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=MAX_ITEM_AGE_HOURS)
+    seen_ids = set(state.get("commented_ids", []))
+    candidates: dict[str, dict] = {}
+
+    queries = [kw for kw, _ in weighted_keywords[:4]] or ["multi-agent", "agents", "llm", "inference"]
+
+    api_base = "https://substack.com" + "/api/v1"
+    for q in queries:
+        url = f"{api_base}/top/search?query={quote(q)}&type=all&limit=25"
+        try:
+            resp = session.get(url, timeout=15)
+            if resp.status_code != 200:
+                continue
+            payload = resp.json()
+        except Exception:
+            continue
+
+        results = payload.get("items") or payload.get("results") or []
+        for item in results:
+            item_type = item.get("type")
+            if item_type not in ("comment", "post"):
+                continue
+
+            is_note = item_type == "comment"
+            comment_obj = item.get("comment") or {}
+            post_obj = item.get("post") or {}
+            item_id = str((comment_obj.get("id") if is_note else post_obj.get("id")) or "")
+
+            if not item_id:
+                continue
+
+            unique_key = f"{'note' if is_note else 'post'}:{item_id}"
+            if unique_key in seen_ids or unique_key in candidates:
+                continue
+
+            raw_date = comment_obj.get("date") or post_obj.get("post_date") or item.get("created_at")
+            created_dt = _parse_dt(raw_date)
+            if not created_dt or created_dt < cutoff:
+                continue
+
+            author_obj = comment_obj.get("user") or (post_obj.get("publishedBylines") or [{}])[0] or {}
+            author_handle = str(author_obj.get("handle") or author_obj.get("slug") or author_obj.get("id") or "").strip()
+            author_name = str(author_obj.get("name") or author_handle).strip()
+
+            if not author_handle or "regularbiscotti" in author_handle.lower():
+                continue
+            if _is_author_on_cooldown(state, author_handle, now):
+                continue
+
+            text = (
+                comment_obj.get("body")
+                if is_note
+                else f"{post_obj.get('title', '')}\n{post_obj.get('subtitle', '')}\n{post_obj.get('truncated_body_text', '')}"
+            )
+            text = re.sub(r"\s+", " ", str(text or "")).strip()
+            if len(text) < 40:
+                continue
+
+            pub_obj = item.get("publication") or {}
+            pub_base = str(pub_obj.get("base_url") or "").rstrip("/")
+            if not pub_base and post_obj.get("canonical_url"):
+                m = re.match(r"^(https?://[^/]+)", str(post_obj["canonical_url"]))
+                pub_base = m.group(1) if m else "https://substack.com"
+
+            target_url = (
+                f"https://substack.com@{author_handle}/note/c-{item_id}"
+                if is_note
+                else str(post_obj.get("canonical_url") or "")
+            )
+
+            candidates[unique_key] = {
+                "unique_key": unique_key,
+                "kind": "note" if is_note else "post",
+                "item_id": item_id,
+                "pub_base_url": pub_base or "https://substack.com",
+                "author_handle": author_handle,
+                "author_name": author_name,
+                "target_url": target_url,
+                "created_at": created_dt.isoformat(),
+                "text": text[:1600],
+                "matched_query": q,
+            }
+
+        time.sleep(1.5)
+
+    return list(candidates.values())
+
+def evaluate_and_draft(client: genai.Client, candidate: dict, articles: list[dict]) -> dict | None:
+    """Scores candidate >= 90% against RegularBiscotti articles and drafts a <=5-word anchor reply."""
+    catalog_text = "\n".join(
+        f"- TITLE: {a['title']} | URL: {a['url']} | SUMMARY: {a['summary'][:220]}"
+        for a in articles[:20]
+    )
+
+    prompt = f"""You are Regular Biscotti, an engineer who benchmarks AI agents in production. Evaluate whether this Substack {candidate['kind']} is a >=90% topical match for one of your published breakdowns, and draft a concise peer reply.
+
+YOUR PUBLISHED ARTICLES:
+{catalog_text}
+
+TARGET SUBSTACK {candidate['kind'].upper()} (by {candidate['author_name']}):
+{candidate['text']}
+
+RULES:
+1. Score topical alignment from 0 to 100. Be strict: only score >= 90 if the target directly discusses the exact technical problem, architecture, or failure mode covered in one of your articles.
+2. Pick the single best `matched_article_url` and `matched_article_title`.
+3. Create `anchor_phrase`: strictly 3 to 5 lowercase words naming your article's specific angle (e.g., "our multi-agent fallacy benchmarks" or "our latency routing breakdown"). Never include URLs, domains, or clickbait.
+4. Write `comment_text` (strictly 2 to 3 short, conversational sentences, max 55 words total):
+   - Sentence 1: Validate or react directly to a specific detail or claim {candidate['author_name']} made—no generic topic restatements.
+   - Sentence 2–3: Share one concrete engineering failure mode or trade-off from your own testing, naturally weaving in `anchor_phrase` mid-sentence (e.g., "...we hit this exact wall in `anchor_phrase` when...").
+   - BANNED: "Based on...", "You will find...", "In conclusion...", "Great post!", formal essay tone, hashtags, emojis, or raw URLs.
+
+Return ONLY valid JSON:
+{{
+  "match_score": 0,
+  "matched_article_url": "",
+  "matched_article_title": "",
+  "anchor_phrase": "",
+  "comment_text": ""
+}}"""
+
+    for model_name in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
+        try:
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.3,
+                ),
+            )
+            data = json.loads(resp.text)
+            anchor_words = str(data.get("anchor_phrase", "")).strip().split()
+            if len(anchor_words) > 5:
+                data["anchor_phrase"] = " ".join(anchor_words[:5])
+            return data
+        except Exception as err:
+            print(f"   ⚠️ Gemini ({model_name}) error: {err}", flush=True)
+            time.sleep(3)
+    return None
+
+
+def post_outbound_reply(session: BrowserSession, candidate: dict, draft: dict) -> str | None:
+    """Posts the comment onto a Substack Post (with inline <=5-word hyperlink) or Note."""
+    anchor = draft["anchor_phrase"].strip()
+    article_url = draft["matched_article_url"].strip()
+    body = draft["comment_text"].strip()
+
+    if candidate["kind"] == "post":
+        if anchor.lower() in body.lower():
+            idx = body.lower().index(anchor.lower())
+            before = body[:idx]
+            matched_span = body[idx:idx + len(anchor)]
+            after = body[idx + len(anchor):]
+            content_nodes = []
+            if before:
+                content_nodes.append({"type": "text", "text": before})
+            content_nodes.append({
+                "type": "text",
+                "text": matched_span,
+                "marks": [{"type": "link", "attrs": {"href": article_url}}],
+            })
+            if after:
+                content_nodes.append({"type": "text", "text": after})
+        else:
+            content_nodes = [{"type": "text", "text": body}]
+
+        payload = {
+            "body": body,
+            "body_json": {
+                "type": "doc",
+                "attrs": {"schemaVersion": "v1"},
+                "content": [{"type": "paragraph", "content": content_nodes}],
+            },
+            "ancestor_path": "",
+        }
+
+        pub_base = str(candidate.get("pub_base_url") or "https://substack.com").rstrip("/")
+        endpoint = f"{pub_base}/api/v1/post/{candidate['item_id']}/comment"
+
+    else:
+        api_base = "https://substack.com" + "/api/v1"
+        if anchor.lower() not in body.lower():
+            body = f"{body} (Covered this in {anchor}.)"
+        payload = {
+            "bodyJson": {
+                "type": "doc",
+                "attrs": {"schemaVersion": "v1"},
+                "content": [{"type": "paragraph", "content": [{"type": "text", "text": body}]}],
+            },
+            "parentCommentId": int(candidate["item_id"]),
+            "replyMinimumRole": "everyone",
+        }
+        endpoint = f"{api_base}/comment/feed"
+
+    resp = session.post(endpoint, json=payload, timeout=20)
+    if resp.status_code in (200, 201):
+        res_json = resp.json()
+        return str(res_json.get("id") or res_json.get("comment", {}).get("id") or "posted")
+    print(f"⚠️ Substack API returned {resp.status_code}: {resp.text[:200]}", flush=True)
+    return None
+
+
+def run_outbound_engager(dry_run: bool | None = None) -> int:
+    is_dry = DRY_RUN if dry_run is None else dry_run
+    api_key = os.getenv("GEMINI_API_KEY", GEMINI_API_KEY).strip()
+    if not api_key:
+        raise RuntimeError("Missing GEMINI_API_KEY")
+
+    state = _load_state()
+    session = _build_session()
+    try:
+        articles, weighted_keywords = sync_articles_and_weights(session, state)
+        print(f"📚 Indexed {len(articles)} RegularBiscotti posts | Top keywords: {weighted_keywords[:6]}", flush=True)
+        if not articles:
+            print("⚠️ No articles found in RSS feed; aborting run.", flush=True)
+            return 0
+
+        candidates = discover_recent_candidates(session, weighted_keywords, state)
+        print(f"🔍 Found {len(candidates)} fresh (<48h), non-cooldown candidates.", flush=True)
+
+        client = genai.Client(api_key=api_key)
+        comments_posted = 0
+        now_iso = datetime.now(timezone.utc).isoformat()
+
+        for cand in candidates:
+            if comments_posted >= MAX_COMMENTS_PER_RUN:
+                break
+
+            draft = evaluate_and_draft(client, cand, articles)
+            time.sleep(8)
+            if not draft:
+                continue
+
+            score = int(draft.get("match_score", 0))
+            print(f"   • [{score}%] {cand['kind'].upper()} by @{cand['author_handle']} -> anchor='{draft.get('anchor_phrase')}'", flush=True)
+
+            if score < MIN_MATCH_SCORE:
+                continue
+
+            if is_dry:
+                state["dry_run_log"].append({
+                    "timestamp": now_iso,
+                    "score": score,
+                    "target_url": cand["target_url"],
+                    "author_handle": cand["author_handle"],
+                    "matched_article": draft["matched_article_url"],
+                    "anchor_phrase": draft["anchor_phrase"],
+                    "draft_comment": draft["comment_text"],
+                })
+                print(f"🧪 [DRY RUN] Would comment on {cand['target_url']}: {draft['comment_text']}", flush=True)
+                comments_posted += 1
+                continue
+
+            posted_id = post_outbound_reply(session, cand, draft)
+            if posted_id:
+                state["commented_ids"].append(cand["unique_key"])
+                state["author_cooldowns"][cand["author_handle"].lower()] = now_iso
+                state["awaiting_replies"].append({
+                    "unique_key": cand["unique_key"],
+                    "kind": cand["kind"],
+                    "item_id": cand["item_id"],
+                    "pub_base_url": cand["pub_base_url"],
+                    "target_url": cand["target_url"],
+                    "author_handle": cand["author_handle"],
+                    "our_comment_id": posted_id,
+                    "our_comment_text": draft["comment_text"],
+                    "matched_article_url": draft["matched_article_url"],
+                    "anchor_phrase": draft["anchor_phrase"],
+                    "posted_at": now_iso,
+                    "status": "awaiting_reply",
+                })
+                comments_posted += 1
+                print(f"✅ Posted live comment ({posted_id}) on {cand['target_url']}", flush=True)
+
+        _save_state(state)
+        print(f"🏁 Outbound run finished. Posted/simulated: {comments_posted}/{MAX_COMMENTS_PER_RUN}", flush=True)
+        return comments_posted
+    finally:
+        session.close()
+
+
+if __name__ == "__main__":
+    run_outbound_engager()
 </file>
 
 <file path="agents/claude_blog_worker.py">

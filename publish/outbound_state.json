@@ -45,6 +45,15 @@
       "matched_article": "https://regularbiscotti.substack.com/p/hidden-tax-exhaustive-agent-evaluation",
       "anchor_phrase": "our exhaustive evaluation benchmarks",
       "draft_comment": "Quantifying model and infrastructure overhead is the missing half of agent economics. When we ran our exhaustive evaluation benchmarks, we found that hiding token waste behind aggregate task completion masked severe compute bleed in trial-and-error loops."
+    },
+    {
+      "timestamp": "2027-01-01T15:03:26.098758+00:00",
+      "score": 95,
+      "target_url": "https://postsyntax.substack.com/p/most-ai-applications-dont-need-an",
+      "author_handle": "rafayai",
+      "matched_article": "https://regularbiscotti.substack.com/p/ai-agent-teams-vs-solo-agents",
+      "anchor_phrase": "our multi-agent cost benchmarks",
+      "draft_comment": "Spot on about skipping complex orchestrators for basic routing tasks. We hit this exact wall in our multi-agent cost benchmarks when solo agents with simple retries easily outperformed sprawling teams at a fraction of the compute overhead."
     }
   ],
   "cached_articles": [

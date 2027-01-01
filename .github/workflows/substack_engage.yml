@@ -24,8 +24,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install lightweight engager dependencies
-        run: pip install curl_cffi feedparser google-genai python-dotenv
+      - name: Install engager & Playwright Chromium dependencies
+        run: |
+          pip install playwright feedparser google-genai python-dotenv
+          playwright install chromium --with-deps
 
       - name: Run Substack outbound engager
         env:

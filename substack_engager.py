@@ -15,10 +15,9 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-from urllib.parse import quote
-import feedparser
-from curl_cffi import requests
+from urllib.parse import quote, urlparse
 from dotenv import load_dotenv
+from playwright.sync_api import sync_playwright
 
 from google import genai
 from google.genai import types
@@ -90,18 +89,101 @@ def _parse_dt(value: str | None) -> datetime | None:
         except Exception:
             return None
 
-def _build_session() -> requests.Session:
-    session = requests.Session(impersonate="chrome")
-    sid = os.getenv("SUBSTACK_CONNECT_SID", CONNECT_SID).strip()
-    if sid:
-        session.cookies.set("connect.sid", sid, domain=".substack.com")
-    session.headers.update({
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-    })
-    return session
+class _BrowserResponse:
+    def __init__(self, status_code: int, text: str):
+        self.status_code = status_code
+        self.text = text
 
-def sync_articles_and_weights(session: requests.Session, state: dict) -> tuple[list[dict], list[tuple[str, int]]]:
+    def json(self):
+        return json.loads(self.text)
+
+
+class BrowserSession:
+    """Executes Substack API GET/POST calls inside real Chromium with connect.sid auth."""
+
+    def __init__(self, connect_sid: str):
+        self._pw = sync_playwright().start()
+        self._browser = self._pw.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"],
+        )
+        self._context = self._browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            viewport={"width": 1280, "height": 800},
+        )
+        if connect_sid:
+            self._context.add_cookies([
+                {
+                    "name": "connect.sid",
+                    "value": connect_sid,
+                    "domain": ".substack.com",
+                    "path": "/",
+                    "httpOnly": True,
+                    "secure": True,
+                    "sameSite": "Lax",
+                }
+            ])
+        self._page = self._context.new_page()
+        self._current_origin = ""
+
+    def _ensure_origin(self, url: str) -> None:
+        parsed = urlparse(url)
+        origin = f"{parsed.scheme}://{parsed.netloc}"
+        if origin != self._current_origin:
+            self._page.goto(origin, wait_until="domcontentloaded", timeout=25000)
+            self._page.wait_for_timeout(1500)
+            self._current_origin = origin
+
+    def get(self, url: str, timeout: int = 20) -> _BrowserResponse:
+        self._ensure_origin(url)
+        res = self._page.evaluate(
+            """async (targetUrl) => {
+                const r = await fetch(targetUrl, {
+                    method: 'GET',
+                    credentials: 'include',
+                    headers: { 'Accept': 'application/json' }
+                });
+                return { status: r.status, text: await r.text() };
+            }""",
+            url,
+        )
+        return _BrowserResponse(res["status"], res["text"])
+
+    def post(self, url: str, json: dict | None = None, timeout: int = 20) -> _BrowserResponse:
+        self._ensure_origin(url)
+        res = self._page.evaluate(
+            """async ({ targetUrl, bodyObj }) => {
+                const r = await fetch(targetUrl, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(bodyObj || {})
+                });
+                return { status: r.status, text: await r.text() };
+            }""",
+            {"targetUrl": url, "bodyObj": json},
+        )
+        return _BrowserResponse(res["status"], res["text"])
+
+    def close(self) -> None:
+        try:
+            self._browser.close()
+        except Exception:
+            pass
+        try:
+            self._pw.stop()
+        except Exception:
+            pass
+
+
+def _build_session() -> BrowserSession:
+    sid = os.getenv("SUBSTACK_CONNECT_SID", CONNECT_SID).strip()
+    return BrowserSession(sid)
+
+def sync_articles_and_weights(session: BrowserSession, state: dict) -> tuple[list[dict], list[tuple[str, int]]]:
     """Fetches RegularBiscotti posts via JSON archive API (Cloudflare-safe) with state cache fallback."""
     articles = []
     api_url = f"{PUBLICATION_URL}/api/v1/archive?sort=new&limit=20"
@@ -148,7 +230,7 @@ def _is_author_on_cooldown(state: dict, author_handle: str, now: datetime) -> bo
     return (now - last_dt) < timedelta(hours=AUTHOR_COOLDOWN_HOURS)
 
 def discover_recent_candidates(
-    session: requests.Session,
+    session: BrowserSession,
     weighted_keywords: list[tuple[str, int]],
     state: dict,
 ) -> list[dict]:
@@ -295,7 +377,7 @@ Return ONLY valid JSON:
     return None
 
 
-def post_outbound_reply(session: requests.Session, candidate: dict, draft: dict) -> str | None:
+def post_outbound_reply(session: BrowserSession, candidate: dict, draft: dict) -> str | None:
     """Posts the comment onto a Substack Post (with inline <=5-word hyperlink) or Note."""
     anchor = draft["anchor_phrase"].strip()
     article_url = draft["matched_article_url"].strip()
@@ -364,69 +446,75 @@ def run_outbound_engager(dry_run: bool | None = None) -> int:
 
     state = _load_state()
     session = _build_session()
-    articles, weighted_keywords = sync_articles_and_weights(session, state)
-    print(f"📚 Indexed {len(articles)} RegularBiscotti posts | Top keywords: {weighted_keywords[:6]}", flush=True)
-    if not articles:
-        print("⚠️ No articles found in RSS feed; aborting run.", flush=True)
-        return 0
+    try:
+        articles, weighted_keywords = sync_articles_and_weights(session, state)
+        print(f"📚 Indexed {len(articles)} RegularBiscotti posts | Top keywords: {weighted_keywords[:6]}", flush=True)
+        if not articles:
+            print("⚠️ No articles found in RSS feed; aborting run.", flush=True)
+            return 0
 
-    candidates = discover_recent_candidates(session, weighted_keywords, state)
-    print(f"🔍 Found {len(candidates)} fresh (<24h), non-cooldown candidates.", flush=True)
+        candidates = discover_recent_candidates(session, weighted_keywords, state)
+        print(f"🔍 Found {len(candidates)} fresh (<48h), non-cooldown candidates.", flush=True)
 
-    client = genai.Client(api_key=api_key)
-    comments_posted = 0
-    now_iso = datetime.now(timezone.utc).isoformat()
+        client = genai.Client(api_key=api_key)
+        comments_posted = 0
+        now_iso = datetime.now(timezone.utc).isoformat()
 
-    for cand in candidates:
-        if comments_posted >= MAX_COMMENTS_PER_RUN:
-            break
+        for cand in candidates:
+            if comments_posted >= MAX_COMMENTS_PER_RUN:
+                break
 
-        draft = evaluate_and_draft(client, cand, articles)
-        time.sleep(8)
-        if not draft:
-            continue
+            draft = evaluate_and_draft(client, cand, articles)
+            time.sleep(8)
+            if not draft:
+                continue
 
-        score = int(draft.get("match_score", 0))
-        print(f"   • [{score}%] {cand['kind'].upper()} by @{cand['author_handle']} -> anchor='{draft.get('anchor_phrase')}'", flush=True)
+            score = int(draft.get("match_score", 0))
+            print(f"   • [{score}%] {cand['kind'].upper()} by @{cand['author_handle']} -> anchor='{draft.get('anchor_phrase')}'", flush=True)
 
-        if score < MIN_MATCH_SCORE:
-            continue
+            if score < MIN_MATCH_SCORE:
+                continue
 
-        if is_dry:
-            state["dry_run_log"].append({
-                "timestamp": now_iso,
-                "score": score,
-                "target_url": cand["target_url"],
-                "author_handle": cand["author_handle"],
-                "matched_article": draft["matched_article_url"],
-                "anchor_phrase": draft["anchor_phrase"],
-                "draft_comment": draft["comment_text"],
-            })
-            print(f"🧪 [DRY RUN] Would comment on {cand['target_url']}: {draft['comment_text']}", flush=True)
-            comments_posted += 1
-            continue
+            if is_dry:
+                state["dry_run_log"].append({
+                    "timestamp": now_iso,
+                    "score": score,
+                    "target_url": cand["target_url"],
+                    "author_handle": cand["author_handle"],
+                    "matched_article": draft["matched_article_url"],
+                    "anchor_phrase": draft["anchor_phrase"],
+                    "draft_comment": draft["comment_text"],
+                })
+                print(f"🧪 [DRY RUN] Would comment on {cand['target_url']}: {draft['comment_text']}", flush=True)
+                comments_posted += 1
+                continue
 
-        posted_id = post_outbound_reply(session, cand, draft)
-        if posted_id:
-            state["commented_ids"].append(cand["unique_key"])
-            state["author_cooldowns"][cand["author_handle"].lower()] = now_iso
-            state["awaiting_replies"].append({
-                "unique_key": cand["unique_key"],
-                "target_url": cand["target_url"],
-                "author_handle": cand["author_handle"],
-                "our_comment_id": posted_id,
-                "our_comment_text": draft["comment_text"],
-                "matched_article_url": draft["matched_article_url"],
-                "anchor_phrase": draft["anchor_phrase"],
-                "posted_at": now_iso,
-                "status": "awaiting_reply",
-            })
-            comments_posted += 1
-            print(f"✅ Posted live comment ({posted_id}) on {cand['target_url']}", flush=True)
+            posted_id = post_outbound_reply(session, cand, draft)
+            if posted_id:
+                state["commented_ids"].append(cand["unique_key"])
+                state["author_cooldowns"][cand["author_handle"].lower()] = now_iso
+                state["awaiting_replies"].append({
+                    "unique_key": cand["unique_key"],
+                    "kind": cand["kind"],
+                    "item_id": cand["item_id"],
+                    "pub_base_url": cand["pub_base_url"],
+                    "target_url": cand["target_url"],
+                    "author_handle": cand["author_handle"],
+                    "our_comment_id": posted_id,
+                    "our_comment_text": draft["comment_text"],
+                    "matched_article_url": draft["matched_article_url"],
+                    "anchor_phrase": draft["anchor_phrase"],
+                    "posted_at": now_iso,
+                    "status": "awaiting_reply",
+                })
+                comments_posted += 1
+                print(f"✅ Posted live comment ({posted_id}) on {cand['target_url']}", flush=True)
 
-    _save_state(state)
-    print(f"🏁 Outbound run finished. Posted/simulated: {comments_posted}/{MAX_COMMENTS_PER_RUN}", flush=True)
-    return comments_posted
+        _save_state(state)
+        print(f"🏁 Outbound run finished. Posted/simulated: {comments_posted}/{MAX_COMMENTS_PER_RUN}", flush=True)
+        return comments_posted
+    finally:
+        session.close()
 
 
 if __name__ == "__main__":
