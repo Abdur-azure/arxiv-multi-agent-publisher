@@ -15,9 +15,11 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+from urllib.parse import quote
 import feedparser
-import requests
+from curl_cffi import requests
 from dotenv import load_dotenv
+
 from google import genai
 from google.genai import types
 
@@ -88,24 +90,21 @@ def _parse_dt(value: str | None) -> datetime | None:
         except Exception:
             return None
 
-
 def _build_session() -> requests.Session:
-    session = requests.Session()
+    session = requests.Session(impersonate="chrome")
     sid = os.getenv("SUBSTACK_CONNECT_SID", CONNECT_SID).strip()
     if sid:
         session.cookies.set("connect.sid", sid, domain=".substack.com")
     session.headers.update({
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
         "Accept": "application/json",
         "Content-Type": "application/json",
     })
     return session
 
-
 def sync_articles_and_weights(session: requests.Session, state: dict) -> tuple[list[dict], list[tuple[str, int]]]:
     """Fetches RegularBiscotti posts via JSON archive API (Cloudflare-safe) with state cache fallback."""
     articles = []
-    api_url = f"{PUBLICATION_URL}/api/v1/archive?sort=new&limit=30"
+    api_url = f"{PUBLICATION_URL}/api/v1/archive?sort=new&limit=20"
 
     try:
         resp = session.get(api_url, timeout=20)
@@ -125,7 +124,7 @@ def sync_articles_and_weights(session: requests.Session, state: dict) -> tuple[l
         print(f"⚠️ Archive API error: {err}", flush=True)
 
     if articles:
-        state["cached_articles"] = articles[:30]
+        state["cached_articles"] = articles[:20]
     else:
         articles = state.get("cached_articles", [])
         if articles:
@@ -163,7 +162,7 @@ def discover_recent_candidates(
 
     api_base = "https://substack.com" + "/api/v1"
     for q in queries:
-        url = f"{api_base}/top/search?query={requests.utils.quote(q)}&type=all&limit=25"
+        url = f"{api_base}/top/search?query={quote(q)}&type=all&limit=25"
         try:
             resp = session.get(url, timeout=15)
             if resp.status_code != 200:

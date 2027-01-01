@@ -25,16 +25,15 @@ jobs:
           python-version: "3.11"
 
       - name: Install lightweight engager dependencies
-        run: pip install requests feedparser google-genai python-dotenv
+        run: pip install curl_cffi feedparser google-genai python-dotenv
 
       - name: Run Substack outbound engager
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUBSTACK_CONNECT_SID: ${{ secrets.SUBSTACK_CONNECT_SID }}
           SUBSTACK_PUBLICATION_URL: ${{ secrets.SUBSTACK_PUBLICATION_URL }}
-          SUBSTACK_ENGAGER_DRY_RUN: "true"
+          SUBSTACK_ENGAGER_DRY_RUN: "false"
         run: python substack_engager.py
-
 
       - name: Persist outbound_state.json
         run: |

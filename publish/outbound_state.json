@@ -36,6 +36,117 @@
       "matched_article": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
       "anchor_phrase": "our multi-agent fallacy benchmarks",
       "draft_comment": "Adding nodes blindly usually just amplifies context fragmentation rather than solving anything. We hit this exact wall in our multi-agent fallacy benchmarks when coordinating sequential coding tasks caused a sharp thirty percent drop in performance."
+    },
+    {
+      "timestamp": "2027-01-01T03:25:46.990109+00:00",
+      "score": 92,
+      "target_url": "https://ankitsaxena.substack.com/p/engineering-the-economics-of-ai-agents",
+      "author_handle": "ankitsaxena",
+      "matched_article": "https://regularbiscotti.substack.com/p/hidden-tax-exhaustive-agent-evaluation",
+      "anchor_phrase": "our exhaustive evaluation benchmarks",
+      "draft_comment": "Quantifying model and infrastructure overhead is the missing half of agent economics. When we ran our exhaustive evaluation benchmarks, we found that hiding token waste behind aggregate task completion masked severe compute bleed in trial-and-error loops."
+    }
+  ],
+  "cached_articles": [
+    {
+      "title": "Why Autonomous Science Agents Fail at L6 Proofs (And How Human-Agent Loops Beat the Oracle)",
+      "url": "https://regularbiscotti.substack.com/p/why-autonomous-science-agents-fail-l6-proofs",
+      "summary": "Analyze why autonomous science agents fail on L6 deductive proofs and complex research tasks, and discover how verification stacks and human-agent loops achieve higher reliability."
+    },
+    {
+      "title": "The Multi-Agent Fallacy: Why Splitting Your Coding Tasks Makes Systems 30% Worse",
+      "url": "https://regularbiscotti.substack.com/p/multi-agent-fallacy-coding-tasks",
+      "summary": "Discover why multi-agent coding systems perform 30% worse on sequential tasks, and learn how context fragmentation, false verification, and governance vacuums break automated software development."
+    },
+    {
+      "title": "Race Conditions in LLM Agents: Why 9 Out of 12 Frameworks Fail Human-in-the-Loop Approvals",
+      "url": "https://regularbiscotti.substack.com/p/race-conditions-in-llm-agents-framework-failures",
+      "summary": "An empirical study of 12 production LLM agent frameworks reveals severe vulnerabilities in human-in-the-loop tool approvals during network dropouts. Here is how duplicate execution happens and how a 140-line shared execution record fixes it."
+    },
+    {
+      "title": "Why Multi-Agent RL Fails Before Step One (And How DisQ Catches It Without Running the Sim)",
+      "url": "https://regularbiscotti.substack.com/p/why-multi-agent-rl-fails-disq",
+      "summary": "Discover how DisQ catches multi-agent reinforcement learning failures at initial state s0 without running simulation rollouts, saving compute and boosting search-based testing efficiency."
+    },
+    {
+      "title": "Beyond Global Suspension: SCOPE-DT for Resilient Agentic Digital Twins",
+      "url": "https://regularbiscotti.substack.com/p/beyond-global-suspension-scope-dt-resilient-agentic-digital-twins",
+      "summary": "Discover SCOPE-DT, a framework for agentic digital twins that replaces costly global system suspensions with granular, dependency-aware containment to maintain operational continuity."
+    },
+    {
+      "title": "Why Your Web Agent Verifiers Are Failing at Scale",
+      "url": "https://regularbiscotti.substack.com/p/why-your-web-agent-verifiers-are-failing-at-scale",
+      "summary": "AgentProofBench reveals an 87.9 percentage point reliability gap in AI web agents caused by static verifiers. Learn how to build state-aware validation gates."
+    },
+    {
+      "title": "Why ERC-8004 Registry Data is Failing Agent-to-Agent Systems",
+      "url": "https://regularbiscotti.substack.com/p/erc-8004-registry-agent-reliability-audit",
+      "summary": "With 98.77% of ERC-8004 agents showing signs of abuse or failure, on-chain registration is a broken promise. Learn why off-chain auditing is the only way to build reliable agent-to-agent systems."
+    },
+    {
+      "title": "The Fatal Flaw in Automated Data Science: Why AI Agents Get Results for the Wrong Reasons",
+      "url": "https://regularbiscotti.substack.com/p/fatal-flaw-automated-data-science-statvalidagent",
+      "summary": "Standard AI agents often output unsupported statistical results. We analyze the StatValidBench research and the StatValidAgent architecture, which achieves a 95.1% support rate by enforcing an explicit verification pipeline for data analysis."
+    },
+    {
+      "title": "The Keyboard-Bound Trap: Solving Desktop AI Agent Latency",
+      "url": "https://regularbiscotti.substack.com/p/keyboard-bound-trap-desktop-ai-agent-latency",
+      "summary": "Stop stale click errors in desktop automation. Learn how local heuristic gates and frame-delta analysis replace slow cloud-based snapshot workflows."
+    },
+    {
+      "title": "Beyond Trial and Error: Building Workload-Specialized Query Engines with ACES",
+      "url": "https://regularbiscotti.substack.com/p/building-workload-specialized-query-engines-with-aces",
+      "summary": "Discover how ACES (Agent-driven Custom Engine Specialization) replaces brittle AI trial-and-error optimization loops with formal RelAM and ASL contracts to build safe, high-performance workload-specialized query engines."
+    },
+    {
+      "title": "Why Your Alert Response Pipeline Isn't Scaling: The WaOps Approach",
+      "url": "https://regularbiscotti.substack.com/p/why-your-alert-response-pipeline-isnt-scaling",
+      "summary": "WhatsApp's WaOps system reduces alert resolution time by 32% by decoupling operational knowledge from agent harnesses. See the architectural breakdown and performance benchmarks."
+    },
+    {
+      "title": "Breaking the Five-Figure Barrier for Viral Quality Explainer Content",
+      "url": "https://regularbiscotti.substack.com/p/breaking-the-five-figure-barrier-viral-quality-explainer-content",
+      "summary": "Learn how to automate professional-grade technical explainer videos using deterministic Three.js rendering, bypassing expensive AI video generation and manual animation suites."
+    },
+    {
+      "title": "The 6.58x Throughput Mirage: Why Your Local MoE Serving is Thrashing",
+      "url": "https://regularbiscotti.substack.com/p/local-moe-serving-throughput-thrashing",
+      "summary": "BigRabbit optimizes local MoE inference by using dynamic VMM-based memory pools, delivering 1.75x the throughput of Strata by eliminating cache thrashing."
+    },
+    {
+      "title": "The Hidden Tax of Exhaustive Agent Evaluation: Optimizing Model Selection",
+      "url": "https://regularbiscotti.substack.com/p/hidden-tax-exhaustive-agent-evaluation",
+      "summary": "Stop wasting compute on exhaustive agent evaluations. Discover how the Cost-Coupled Gittins algorithm can cut evaluation costs by 84% while maintaining high precision."
+    },
+    {
+      "title": "Agent Control as Code: Eliminating Normative Fragmentation in AI Agents",
+      "url": "https://regularbiscotti.substack.com/p/agent-control-as-code-normative-fragmentation",
+      "summary": "Stop relying on system prompts for governance. Learn how Agent Control as Code (ACaC) uses formal contracts to eliminate authority drift and achieve 100% resolution accuracy."
+    },
+    {
+      "title": "Do AI Agent Teams Earn Their Keep? The Cost of Multi-Agent Systems",
+      "url": "https://regularbiscotti.substack.com/p/ai-agent-teams-vs-solo-agents",
+      "summary": "Are multi-agent systems worth the investment? Production engineering data reveals that solo agents with retries outperform complex multi-agent teams at a fraction of the cost."
+    },
+    {
+      "title": "Cancellation Is Not Reclamation: Cleanup Ownership and Resource Accounting in Software-Agent Evaluation",
+      "url": "https://regularbiscotti.substack.com/p/cancellation-is-not-reclamation-cleanup-ownership-and-resource-accounting-in-software-agent-evaluation",
+      "summary": "Examine how asynchronous cancellations in software-agent evaluation frameworks orphan containers, inflate cloud infrastructure bills, and distort resource accounting ledgers."
+    },
+    {
+      "title": "Why Historical Agent Evidence Fails in Production",
+      "url": "https://regularbiscotti.substack.com/p/why-historical-agent-evidence-fails-in-production",
+      "summary": "Discover why historical agent execution traces fail in production due to context drift, and learn how warrant-preserving evidence transport (WPET) fixes it."
+    },
+    {
+      "title": "CoEvoke Explained: How Controlled Perturbations Fix Multi-Agent AI Training",
+      "url": "https://regularbiscotti.substack.com/p/coevoke-explained-controlled-perturbations-multi-agent-ai-training",
+      "summary": "Discover how CoEvoke uses controlled runtime perturbations and restricted reference guidance to collect multi-agent trajectories and train high-performing control roles."
+    },
+    {
+      "title": "Specializing LLM Agents for Natural Language GUI Test Execution",
+      "url": "https://regularbiscotti.substack.com/p/specializing-llm-agents-natural-language-gui-test-execution",
+      "summary": "Discover how a five-agent decomposition strategy and verified navigation mechanisms fix silent evaluation failures in LLM-driven GUI testing across local open-weights models."
     }
   ]
 }
