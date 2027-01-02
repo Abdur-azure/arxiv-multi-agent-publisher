@@ -24,9 +24,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install engager & Playwright Chromium dependencies
+      - name: Install xvfb, stealth Playwright & engager dependencies
         run: |
-          pip install playwright feedparser google-genai python-dotenv
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          pip install playwright playwright-stealth feedparser google-genai python-dotenv
           playwright install chromium --with-deps
 
       - name: Run Substack outbound engager
@@ -35,7 +36,7 @@ jobs:
           SUBSTACK_CONNECT_SID: ${{ secrets.SUBSTACK_CONNECT_SID }}
           SUBSTACK_PUBLICATION_URL: ${{ secrets.SUBSTACK_PUBLICATION_URL }}
           SUBSTACK_ENGAGER_DRY_RUN: "false"
-        run: python substack_engager.py
+        run: xvfb-run -a python substack_engager.py
 
       - name: Persist outbound_state.json
         run: |

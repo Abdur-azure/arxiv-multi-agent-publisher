@@ -16,8 +16,10 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from urllib.parse import quote, urlparse
+import feedparser
 from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
+from playwright_stealth import Stealth
 
 from google import genai
 from google.genai import types
@@ -103,13 +105,18 @@ class BrowserSession:
 
     def __init__(self, connect_sid: str):
         self._pw = sync_playwright().start()
+        has_display = bool(os.getenv("DISPLAY")) or os.name == "nt"
         self._browser = self._pw.chromium.launch(
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"],
+            headless=not has_display,
+            args=[
+                "--disable-blink-features=AutomationControlled",
+                "--no-sandbox",
+                "--disable-dev-shm-usage",
+            ],
         )
         self._context = self._browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             viewport={"width": 1280, "height": 800},
+            locale="en-US",
         )
         if connect_sid:
             self._context.add_cookies([
@@ -124,14 +131,22 @@ class BrowserSession:
                 }
             ])
         self._page = self._context.new_page()
+        Stealth().apply_stealth_sync(self._page)
         self._current_origin = ""
 
     def _ensure_origin(self, url: str) -> None:
         parsed = urlparse(url)
         origin = f"{parsed.scheme}://{parsed.netloc}"
         if origin != self._current_origin:
-            self._page.goto(origin, wait_until="domcontentloaded", timeout=25000)
-            self._page.wait_for_timeout(1500)
+            self._page.goto(origin, wait_until="domcontentloaded", timeout=30000)
+            # Wait up to 10s if Cloudflare "Just a moment..." challenge appears
+            for _ in range(5):
+                title = self._page.title()
+                if "just a moment" not in title.lower():
+                    break
+                print("⏳ Waiting for Cloudflare check to clear...", flush=True)
+                self._page.wait_for_timeout(2000)
+            self._page.wait_for_timeout(1200)
             self._current_origin = origin
 
     def get(self, url: str, timeout: int = 20) -> _BrowserResponse:
@@ -248,9 +263,11 @@ def discover_recent_candidates(
         try:
             resp = session.get(url, timeout=15)
             if resp.status_code != 200:
+                print(f"   ⚠️ Search [{q}] HTTP {resp.status_code}", flush=True)
                 continue
             payload = resp.json()
-        except Exception:
+        except Exception as err:
+            print(f"   ⚠️ Search [{q}] error: {err}", flush=True)
             continue
 
         results = payload.get("items") or payload.get("results") or []
