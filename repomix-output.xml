@@ -76528,6 +76528,11 @@ if __name__ == "__main__":
       "title": "CoEvoke Explained: How Controlled Perturbations Fix Multi-Agent AI Training",
       "url": "https://regularbiscotti.substack.com/p/coevoke-explained-controlled-perturbations-multi-agent-ai-training",
       "summary": "Discover how CoEvoke uses controlled runtime perturbations and restricted reference guidance to collect multi-agent trajectories and train high-performing control roles."
+      },
+    {
+      "title": "Specializing LLM Agents for Natural Language GUI Test Execution",
+      "url": "https://regularbiscotti.substack.com/p/specializing-llm-agents-natural-language-gui-test-execution",
+      "summary": "Discover how a five-agent decomposition strategy and verified navigation mechanisms fix silent evaluation failures in LLM-driven GUI testing across local open-weights models."
     }
   ]
 }
@@ -77899,56 +77904,6 @@ def generate_explainer_video(safe_id: str, title: str, research_brief: str) -> s
         return None
 </file>
 
-<file path=".github/workflows/substack_engage.yml">
-name: RegularBiscotti Outbound Engager
-
-on:
-  schedule:
-    # 6 runs/day aligned to active US EST hours (8:30 AM, 11:00 AM, 1:30 PM, 4:00 PM, 6:30 PM, 8:30 PM EST)
-    - cron: "30 13 * * *"
-    - cron: "0 16 * * *"
-    - cron: "30 18 * * *"
-    - cron: "0 21 * * *"
-    - cron: "30 23 * * *"
-    - cron: "30 1 * * *"
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  engage:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install xvfb, stealth Playwright & engager dependencies
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
-          pip install playwright playwright-stealth feedparser google-genai python-dotenv
-          playwright install chromium --with-deps
-
-      - name: Run Substack outbound engager
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          SUBSTACK_CONNECT_SID: ${{ secrets.SUBSTACK_CONNECT_SID }}
-          SUBSTACK_PUBLICATION_URL: ${{ secrets.SUBSTACK_PUBLICATION_URL }}
-          SUBSTACK_ENGAGER_DRY_RUN: "false"
-        run: xvfb-run -a python substack_engager.py
-
-      - name: Persist outbound_state.json
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add publish/outbound_state.json
-          git diff --staged --quiet || git commit -m "chore: update outbound engager state"
-          git push
-</file>
-
 <file path=".gitignore">
 # Secrets & Environment
 .env
@@ -78230,6 +78185,56 @@ feedparser
 google-genai
 playwright
 playwright-stealth
+</file>
+
+<file path=".github/workflows/substack_engage.yml">
+name: RegularBiscotti Outbound Engager
+
+on:
+  schedule:
+    # 6 runs/day aligned to active US EST hours (8:30 AM, 11:00 AM, 1:30 PM, 4:00 PM, 6:30 PM, 8:30 PM EST)
+    - cron: "30 13 * * *"
+    - cron: "0 16 * * *"
+    - cron: "30 18 * * *"
+    - cron: "0 21 * * *"
+    - cron: "30 23 * * *"
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  engage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install xvfb, stealth Playwright & engager dependencies
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          pip install playwright playwright-stealth feedparser google-genai python-dotenv
+          playwright install chromium --with-deps
+
+      - name: Run Substack outbound engager
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUBSTACK_CONNECT_SID: ${{ secrets.SUBSTACK_CONNECT_SID }}
+          SUBSTACK_PUBLICATION_URL: ${{ secrets.SUBSTACK_PUBLICATION_URL }}
+          SUBSTACK_ENGAGER_DRY_RUN: "false"
+        run: xvfb-run -a python substack_engager.py
+
+      - name: Persist outbound_state.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add publish/outbound_state.json
+          git diff --staged --quiet || git commit -m "chore: update outbound engager state"
+          git push
 </file>
 
 <file path="main.py">

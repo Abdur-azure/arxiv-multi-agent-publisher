@@ -20,3 +20,4 @@ repomix
 feedparser
 google-genai
 playwright
+playwright-stealth
