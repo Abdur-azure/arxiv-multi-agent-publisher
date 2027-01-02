@@ -38,10 +38,14 @@ jobs:
           SUBSTACK_ENGAGER_DRY_RUN: "false"
         run: xvfb-run -a python substack_engager.py
 
-      - name: Persist outbound_state.json
+      - name: Persist outbound_state.json & refresh repomix
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add publish/outbound_state.json
-          git diff --staged --quiet || git commit -m "chore: update outbound engager state"
-          git push
+          if ! git diff --staged --quiet; then
+            npx --yes repomix >/dev/null 2>&1 || true
+            git add repomix-output.xml
+            git commit -m "chore: update outbound engager state"
+            git push
+          fi
