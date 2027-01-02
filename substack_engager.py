@@ -3,7 +3,7 @@ Outbound Substack Niche Engager for RegularBiscotti (PublishAgency):
 - Auto-indexes https://substack.com and frequency-weights niche keywords.
 - Discovers Substack Notes & Posts published <= 24 hours ago matching top weighted keywords.
 - Enforces MAX_COMMENTS_PER_RUN=1, permanent post/note deduplication, and a 2-day (48h) author cooldown.
-- Scores >= 90% topical match via free Gemini and weaves a <= 5-word anchor phrase (zero raw URLs).
+- Scores >= 75% topical match via free Gemini and weaves a <= 5-word anchor phrase (zero raw URLs).
 """
 
 import json
@@ -35,7 +35,7 @@ DRY_RUN = os.getenv("SUBSTACK_ENGAGER_DRY_RUN", "true").strip().lower() != "fals
 MAX_COMMENTS_PER_RUN = 1
 AUTHOR_COOLDOWN_HOURS = 96
 MAX_ITEM_AGE_HOURS = 48
-MIN_MATCH_SCORE = 90
+MIN_MATCH_SCORE = 75
 
 OUTBOUND_STATE_PATH = Path("publish") / "outbound_state.json"
 
@@ -341,13 +341,13 @@ def discover_recent_candidates(
     return list(candidates.values())
 
 def evaluate_and_draft(client: genai.Client, candidate: dict, articles: list[dict]) -> dict | None:
-    """Scores candidate >= 90% against RegularBiscotti articles and drafts a <=5-word anchor reply."""
+    """Scores candidate >= 75% against RegularBiscotti articles and drafts a <=5-word anchor reply."""
     catalog_text = "\n".join(
         f"- TITLE: {a['title']} | URL: {a['url']} | SUMMARY: {a['summary'][:220]}"
         for a in articles[:20]
     )
 
-    prompt = f"""You are Regular Biscotti, an engineer who benchmarks AI agents in production. Evaluate whether this Substack {candidate['kind']} is a >=90% topical match for one of your published breakdowns, and draft a concise peer reply.
+    prompt = f"""You are Regular Biscotti, an engineer who benchmarks AI agents in production. Evaluate whether this Substack {candidate['kind']} is a >=75% topical match for one of your published breakdowns, and draft a concise peer reply.
 
 YOUR PUBLISHED ARTICLES:
 {catalog_text}
@@ -356,7 +356,7 @@ TARGET SUBSTACK {candidate['kind'].upper()} (by {candidate['author_name']}):
 {candidate['text']}
 
 RULES:
-1. Score topical alignment from 0 to 100. Be strict: only score >= 90 if the target directly discusses the exact technical problem, architecture, or failure mode covered in one of your articles.
+1. Score topical alignment from 0 to 100. Be strict: only score >= 75 if the target directly discusses the exact technical problem, architecture, or failure mode covered in one of your articles.
 2. Pick the single best `matched_article_url` and `matched_article_title`.
 3. Create `anchor_phrase`: strictly 3 to 5 lowercase words naming your article's specific angle (e.g., "our multi-agent fallacy benchmarks" or "our latency routing breakdown"). Never include URLs, domains, or clickbait.
 4. Write `comment_text` (strictly 2 to 3 short, conversational sentences, max 55 words total):
